@@ -51,28 +51,28 @@ BEGIN TRY
         INSERT INTO tblTaiKhoan
             (MaVaiTro, TenDangNhap, MatKhau, HoTen, Email, SDT, TrangThai)
         SELECT MaVaiTro, 'admin', N'CHUA_THIET_LAP_DANG_NHAP',
-               N'Quản trị viên mẫu', 'admin@lumina.local', '0900000001', N'HoatDong'
+               N'Quản trị viên mẫu', 'admin@lumina.local', '0900000001', N'Đang hoạt động'
         FROM tblVaiTro WHERE TenVaiTro = N'Admin';
 
     IF NOT EXISTS (SELECT 1 FROM tblTaiKhoan WHERE TenDangNhap = 'kho01')
         INSERT INTO tblTaiKhoan
             (MaVaiTro, TenDangNhap, MatKhau, HoTen, Email, SDT, TrangThai)
         SELECT MaVaiTro, 'kho01', N'CHUA_THIET_LAP_DANG_NHAP',
-               N'Nhân viên kho mẫu', 'kho01@lumina.local', '0900000002', N'HoatDong'
+               N'Nhân viên kho mẫu', 'kho01@lumina.local', '0900000002', N'Đang hoạt động'
         FROM tblVaiTro WHERE TenVaiTro = N'Nhân viên kho';
 
     IF NOT EXISTS (SELECT 1 FROM tblTaiKhoan WHERE TenDangNhap = 'banhang01')
         INSERT INTO tblTaiKhoan
             (MaVaiTro, TenDangNhap, MatKhau, HoTen, Email, SDT, TrangThai)
         SELECT MaVaiTro, 'banhang01', N'CHUA_THIET_LAP_DANG_NHAP',
-               N'Nhân viên bán hàng mẫu', 'banhang01@lumina.local', '0900000003', N'HoatDong'
+               N'Nhân viên bán hàng mẫu', 'banhang01@lumina.local', '0900000003', N'Đang hoạt động'
         FROM tblVaiTro WHERE TenVaiTro = N'Nhân viên bán hàng';
 
     IF NOT EXISTS (SELECT 1 FROM tblTaiKhoan WHERE TenDangNhap = 'ketoan01')
         INSERT INTO tblTaiKhoan
             (MaVaiTro, TenDangNhap, MatKhau, HoTen, Email, SDT, TrangThai)
         SELECT MaVaiTro, 'ketoan01', N'CHUA_THIET_LAP_DANG_NHAP',
-               N'Kế toán mẫu', 'ketoan01@lumina.local', '0900000004', N'HoatDong'
+               N'Kế toán mẫu', 'ketoan01@lumina.local', '0900000004', N'Đang hoạt động'
         FROM tblVaiTro WHERE TenVaiTro = N'Kế toán';
 
     /* =====================================================
@@ -80,37 +80,37 @@ BEGIN TRY
        ===================================================== */
     IF NOT EXISTS (SELECT 1 FROM tblThuongHieu WHERE TenThuongHieu = N'LUMINA BASIC')
         INSERT INTO tblThuongHieu (TenThuongHieu, MoTa, TrangThai)
-        VALUES (N'LUMINA BASIC', N'Dong thoi trang co ban', N'HoatDong');
+        VALUES (N'LUMINA BASIC', N'Dong thoi trang co ban', N'Đang hoạt động');
 
     IF NOT EXISTS (SELECT 1 FROM tblThuongHieu WHERE TenThuongHieu = N'URBAN STYLE')
         INSERT INTO tblThuongHieu (TenThuongHieu, MoTa, TrangThai)
-        VALUES (N'URBAN STYLE', N'Thong dung, tre trung', N'HoatDong');
+        VALUES (N'URBAN STYLE', N'Thong dung, tre trung', N'Đang hoạt động');
 
     IF NOT EXISTS (SELECT 1 FROM tblThuongHieu WHERE TenThuongHieu = N'CLASSIC WEAR')
         INSERT INTO tblThuongHieu (TenThuongHieu, MoTa, TrangThai)
-        VALUES (N'CLASSIC WEAR', N'Phong cach thanh lich', N'HoatDong');
+        VALUES (N'CLASSIC WEAR', N'Phong cach thanh lich', N'Đang hoạt động');
 
     /* =====================================================
        4. SAN PHAM
        ===================================================== */
     IF NOT EXISTS (SELECT 1 FROM tblSanPham WHERE TenSanPham = N'Áo thun basic')
         INSERT INTO tblSanPham (MaThuongHieu, TenSanPham, MoTa, TrangThai)
-        SELECT MaThuongHieu, N'Áo thun basic', N'Áo thun cotton mặc hằng ngày', N'HoatDong'
+        SELECT MaThuongHieu, N'Áo thun basic', N'Áo thun cotton mặc hằng ngày', N'Đang hoạt động'
         FROM tblThuongHieu WHERE TenThuongHieu = N'LUMINA BASIC';
 
     IF NOT EXISTS (SELECT 1 FROM tblSanPham WHERE TenSanPham = N'Áo sơ mi công sở')
         INSERT INTO tblSanPham (MaThuongHieu, TenSanPham, MoTa, TrangThai)
-        SELECT MaThuongHieu, N'Áo sơ mi công sở', N'Áo sơ mi dài tay', N'HoatDong'
+        SELECT MaThuongHieu, N'Áo sơ mi công sở', N'Áo sơ mi dài tay', N'Đang hoạt động'
         FROM tblThuongHieu WHERE TenThuongHieu = N'CLASSIC WEAR';
 
     IF NOT EXISTS (SELECT 1 FROM tblSanPham WHERE TenSanPham = N'Quần jeans slim')
         INSERT INTO tblSanPham (MaThuongHieu, TenSanPham, MoTa, TrangThai)
-        SELECT MaThuongHieu, N'Quần jeans slim', N'Quần jeans dáng slim fit', N'HoatDong'
+        SELECT MaThuongHieu, N'Quần jeans slim', N'Quần jeans dáng slim fit', N'Đang hoạt động'
         FROM tblThuongHieu WHERE TenThuongHieu = N'URBAN STYLE';
 
     IF NOT EXISTS (SELECT 1 FROM tblSanPham WHERE TenSanPham = N'Váy chữ A')
         INSERT INTO tblSanPham (MaThuongHieu, TenSanPham, MoTa, TrangThai)
-        SELECT MaThuongHieu, N'Váy chữ A', N'Váy chữ A đơn giản', N'HoatDong'
+        SELECT MaThuongHieu, N'Váy chữ A', N'Váy chữ A đơn giản', N'Đang hoạt động'
         FROM tblThuongHieu WHERE TenThuongHieu = N'LUMINA BASIC';
 
     /* =====================================================
@@ -142,30 +142,30 @@ BEGIN TRY
        ===================================================== */
     IF NOT EXISTS (SELECT 1 FROM tblKhachHang WHERE SDT = '0911000001')
         INSERT INTO tblKhachHang (TenKhachHang, SDT, Email, DiaChi, TrangThai)
-        VALUES (N'Nguyễn Minh Anh', '0911000001', 'minhanh@example.local', N'Bắc Ninh', N'HoatDong');
+        VALUES (N'Nguyễn Minh Anh', '0911000001', 'minhanh@example.local', N'Bắc Ninh', N'Đang hoạt động');
 
     IF NOT EXISTS (SELECT 1 FROM tblKhachHang WHERE SDT = '0911000002')
         INSERT INTO tblKhachHang (TenKhachHang, SDT, Email, DiaChi, TrangThai)
-        VALUES (N'Trần Thu Hà', '0911000002', 'thuha@example.local', N'Hà Nội', N'HoatDong');
+        VALUES (N'Trần Thu Hà', '0911000002', 'thuha@example.local', N'Hà Nội', N'Đang hoạt động');
 
     IF NOT EXISTS (SELECT 1 FROM tblKhachHang WHERE SDT = '0911000003')
         INSERT INTO tblKhachHang (TenKhachHang, SDT, Email, DiaChi, TrangThai)
-        VALUES (N'Lê Hoàng Nam', '0911000003', 'hoangnam@example.local', N'Bắc Giang', N'HoatDong');
+        VALUES (N'Lê Hoàng Nam', '0911000003', 'hoangnam@example.local', N'Bắc Giang', N'Đang hoạt động');
 
     /* =====================================================
        8. NHA CUNG CAP
        ===================================================== */
     IF NOT EXISTS (SELECT 1 FROM tblNhaCungCap WHERE SDT = '0988000001')
         INSERT INTO tblNhaCungCap (TenNhaCungCap, SDT, DiaChi, Email, TrangThai)
-        VALUES (N'Công ty May mặc An Phú', '0988000001', N'Hà Nội', 'anphu@example.local', N'HoatDong');
+        VALUES (N'Công ty May mặc An Phú', '0988000001', N'Hà Nội', 'anphu@example.local', N'Đang hoạt động');
 
     IF NOT EXISTS (SELECT 1 FROM tblNhaCungCap WHERE SDT = '0988000002')
         INSERT INTO tblNhaCungCap (TenNhaCungCap, SDT, DiaChi, Email, TrangThai)
-        VALUES (N'Thời trang Minh Long', '0988000002', N'Bắc Ninh', 'minhlong@example.local', N'HoatDong');
+        VALUES (N'Thời trang Minh Long', '0988000002', N'Bắc Ninh', 'minhlong@example.local', N'Đang hoạt động');
 
     IF NOT EXISTS (SELECT 1 FROM tblNhaCungCap WHERE SDT = '0988000003')
         INSERT INTO tblNhaCungCap (TenNhaCungCap, SDT, DiaChi, Email, TrangThai)
-        VALUES (N'Dệt may Việt Thành', '0988000003', N'Nam Định', 'vietthanh@example.local', N'HoatDong');
+        VALUES (N'Dệt may Việt Thành', '0988000003', N'Nam Định', 'vietthanh@example.local', N'Đang hoạt động');
 
     /* =====================================================
        9. BIEN THE
@@ -188,11 +188,11 @@ BEGIN TRY
 
     IF NOT EXISTS (SELECT 1 FROM tblBienThe WHERE MaSanPham = @AoThun AND MaMauSac = @Trang AND MaKichCo = @SizeS)
         INSERT INTO tblBienThe (MaSanPham, MaMauSac, MaKichCo, GiaBan, GiaNhap, SoLuongTon, TrangThai)
-        VALUES (@AoThun, @Trang, @SizeS, 199000, 90000, 0, N'HoatDong');
+        VALUES (@AoThun, @Trang, @SizeS, 199000, 90000, 0, N'Đang hoạt động');
 
     IF NOT EXISTS (SELECT 1 FROM tblBienThe WHERE MaSanPham = @AoThun AND MaMauSac = @Trang AND MaKichCo = @SizeM)
         INSERT INTO tblBienThe (MaSanPham, MaMauSac, MaKichCo, GiaBan, GiaNhap, SoLuongTon, TrangThai)
-        VALUES (@AoThun, @Trang, @SizeM, 199000, 90000, 0, N'HoatDong');
+        VALUES (@AoThun, @Trang, @SizeM, 199000, 90000, 0, N'Đang hoạt động');
 
         IF NOT EXISTS (
     SELECT 1 FROM tblBienThe
@@ -205,39 +205,39 @@ BEGIN TRY
          GiaBan, GiaNhap, SoLuongTon, TrangThai)
     VALUES
         (@AoThun, @Trang, @SizeL,
-         199000, 90000, 0, N'HoatDong');
+         199000, 90000, 0, N'Đang hoạt động');
 
     IF NOT EXISTS (SELECT 1 FROM tblBienThe WHERE MaSanPham = @AoThun AND MaMauSac = @Den AND MaKichCo = @SizeM)
         INSERT INTO tblBienThe (MaSanPham, MaMauSac, MaKichCo, GiaBan, GiaNhap, SoLuongTon, TrangThai)
-        VALUES (@AoThun, @Den, @SizeM, 199000, 90000, 0, N'HoatDong');
+        VALUES (@AoThun, @Den, @SizeM, 199000, 90000, 0, N'Đang hoạt động');
 
     IF NOT EXISTS (SELECT 1 FROM tblBienThe WHERE MaSanPham = @AoThun AND MaMauSac = @Den AND MaKichCo = @SizeL)
         INSERT INTO tblBienThe (MaSanPham, MaMauSac, MaKichCo, GiaBan, GiaNhap, SoLuongTon, TrangThai)
-        VALUES (@AoThun, @Den, @SizeL, 199000, 90000, 0, N'HoatDong');
+        VALUES (@AoThun, @Den, @SizeL, 199000, 90000, 0, N'Đang hoạt động');
 
     IF NOT EXISTS (SELECT 1 FROM tblBienThe WHERE MaSanPham = @AoSoMi AND MaMauSac = @Navy AND MaKichCo = @SizeM)
         INSERT INTO tblBienThe (MaSanPham, MaMauSac, MaKichCo, GiaBan, GiaNhap, SoLuongTon, TrangThai)
-        VALUES (@AoSoMi, @Navy, @SizeM, 329000, 160000, 0, N'HoatDong');
+        VALUES (@AoSoMi, @Navy, @SizeM, 329000, 160000, 0, N'Đang hoạt động');
 
     IF NOT EXISTS (SELECT 1 FROM tblBienThe WHERE MaSanPham = @AoSoMi AND MaMauSac = @Navy AND MaKichCo = @SizeL)
         INSERT INTO tblBienThe (MaSanPham, MaMauSac, MaKichCo, GiaBan, GiaNhap, SoLuongTon, TrangThai)
-        VALUES (@AoSoMi, @Navy, @SizeL, 329000, 160000, 0, N'HoatDong');
+        VALUES (@AoSoMi, @Navy, @SizeL, 329000, 160000, 0, N'Đang hoạt động');
 
     IF NOT EXISTS (SELECT 1 FROM tblBienThe WHERE MaSanPham = @QuanJeans AND MaMauSac = @Den AND MaKichCo = @SizeM)
         INSERT INTO tblBienThe (MaSanPham, MaMauSac, MaKichCo, GiaBan, GiaNhap, SoLuongTon, TrangThai)
-        VALUES (@QuanJeans, @Den, @SizeM, 459000, 230000, 0, N'HoatDong');
+        VALUES (@QuanJeans, @Den, @SizeM, 459000, 230000, 0, N'Đang hoạt động');
 
     IF NOT EXISTS (SELECT 1 FROM tblBienThe WHERE MaSanPham = @QuanJeans AND MaMauSac = @Den AND MaKichCo = @SizeL)
         INSERT INTO tblBienThe (MaSanPham, MaMauSac, MaKichCo, GiaBan, GiaNhap, SoLuongTon, TrangThai)
-        VALUES (@QuanJeans, @Den, @SizeL, 459000, 230000, 0, N'HoatDong');
+        VALUES (@QuanJeans, @Den, @SizeL, 459000, 230000, 0, N'Đang hoạt động');
 
     IF NOT EXISTS (SELECT 1 FROM tblBienThe WHERE MaSanPham = @Vay AND MaMauSac = @Be AND MaKichCo = @SizeS)
         INSERT INTO tblBienThe (MaSanPham, MaMauSac, MaKichCo, GiaBan, GiaNhap, SoLuongTon, TrangThai)
-        VALUES (@Vay, @Be, @SizeS, 389000, 190000, 0, N'HoatDong');
+        VALUES (@Vay, @Be, @SizeS, 389000, 190000, 0, N'Đang hoạt động');
 
     IF NOT EXISTS (SELECT 1 FROM tblBienThe WHERE MaSanPham = @Vay AND MaMauSac = @Be AND MaKichCo = @SizeM)
         INSERT INTO tblBienThe (MaSanPham, MaMauSac, MaKichCo, GiaBan, GiaNhap, SoLuongTon, TrangThai)
-        VALUES (@Vay, @Be, @SizeM, 389000, 190000, 0, N'HoatDong');
+        VALUES (@Vay, @Be, @SizeM, 389000, 190000, 0, N'Đang hoạt động');
 
     /* =====================================================
        10. PHIEU NHAP MAU + CHI TIET + CAP NHAT TON
