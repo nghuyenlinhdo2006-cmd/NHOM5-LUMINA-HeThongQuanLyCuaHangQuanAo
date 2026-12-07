@@ -15,7 +15,8 @@
 //        }
 //    }
 //}
-
+using LuminaApp.BLL;
+using LuminaApp.DAL.Repositories;
 using LuminaApp.DAL;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -41,12 +42,18 @@ namespace LuminaApp
                             "Không tìm thấy chuỗi kết nối DefaultConnection.");
 
                     // Đăng ký AppDbContext vào hệ thống DI
-                    services.AddDbContext<AppDbContext>(options =>
+                   
+                    services.AddDbContextFactory<AppDbContext>(options =>
                         options.UseSqlServer(connectionString));
 
                     // Đăng ký DatabaseChecker
                     services.AddScoped<DatabaseChecker>();
 
+                    // Đăng ký SupplierRepository
+                    services.AddScoped<SupplierRepository>();
+
+                    // Đăng ký SupplierService
+                    services.AddScoped<SupplierService>();
 
                     // Đăng ký Form1
                     services.AddTransient<Form1>();
@@ -61,6 +68,7 @@ namespace LuminaApp
 
             // Khởi chạy giao diện
             Application.Run(form);
+            //Application.Run(new Form1());
         }
     }
 }
