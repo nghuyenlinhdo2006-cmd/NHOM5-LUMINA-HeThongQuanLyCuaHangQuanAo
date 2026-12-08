@@ -1,0 +1,730 @@
+USE [master]
+GO
+/****** Object:  Database [LuminaDB]    Script Date: 12/8/2026 3:37:55 PM ******/
+CREATE DATABASE [LuminaDB]
+ CONTAINMENT = NONE
+ ON  PRIMARY 
+( NAME = N'LuminaDB', FILENAME = N'C:\Program Files\Microsoft SQL Server\MSSQL17.SQLEXPRESS01\MSSQL\DATA\LuminaDB.mdf' , SIZE = 8192KB , MAXSIZE = UNLIMITED, FILEGROWTH = 65536KB )
+ LOG ON 
+( NAME = N'LuminaDB_log', FILENAME = N'C:\Program Files\Microsoft SQL Server\MSSQL17.SQLEXPRESS01\MSSQL\DATA\LuminaDB_log.ldf' , SIZE = 8192KB , MAXSIZE = 2048GB , FILEGROWTH = 65536KB )
+ WITH CATALOG_COLLATION = DATABASE_DEFAULT, LEDGER = OFF
+GO
+ALTER DATABASE [LuminaDB] SET COMPATIBILITY_LEVEL = 170
+GO
+IF (1 = FULLTEXTSERVICEPROPERTY('IsFullTextInstalled'))
+begin
+EXEC [LuminaDB].[dbo].[sp_fulltext_database] @action = 'enable'
+end
+GO
+ALTER DATABASE [LuminaDB] SET ANSI_NULL_DEFAULT OFF 
+GO
+ALTER DATABASE [LuminaDB] SET ANSI_NULLS OFF 
+GO
+ALTER DATABASE [LuminaDB] SET ANSI_PADDING OFF 
+GO
+ALTER DATABASE [LuminaDB] SET ANSI_WARNINGS OFF 
+GO
+ALTER DATABASE [LuminaDB] SET ARITHABORT OFF 
+GO
+ALTER DATABASE [LuminaDB] SET AUTO_CLOSE ON 
+GO
+ALTER DATABASE [LuminaDB] SET AUTO_SHRINK OFF 
+GO
+ALTER DATABASE [LuminaDB] SET AUTO_UPDATE_STATISTICS ON 
+GO
+ALTER DATABASE [LuminaDB] SET CURSOR_CLOSE_ON_COMMIT OFF 
+GO
+ALTER DATABASE [LuminaDB] SET CURSOR_DEFAULT  GLOBAL 
+GO
+ALTER DATABASE [LuminaDB] SET CONCAT_NULL_YIELDS_NULL OFF 
+GO
+ALTER DATABASE [LuminaDB] SET NUMERIC_ROUNDABORT OFF 
+GO
+ALTER DATABASE [LuminaDB] SET QUOTED_IDENTIFIER OFF 
+GO
+ALTER DATABASE [LuminaDB] SET RECURSIVE_TRIGGERS OFF 
+GO
+ALTER DATABASE [LuminaDB] SET  ENABLE_BROKER 
+GO
+ALTER DATABASE [LuminaDB] SET AUTO_UPDATE_STATISTICS_ASYNC OFF 
+GO
+ALTER DATABASE [LuminaDB] SET DATE_CORRELATION_OPTIMIZATION OFF 
+GO
+ALTER DATABASE [LuminaDB] SET TRUSTWORTHY OFF 
+GO
+ALTER DATABASE [LuminaDB] SET ALLOW_SNAPSHOT_ISOLATION OFF 
+GO
+ALTER DATABASE [LuminaDB] SET PARAMETERIZATION SIMPLE 
+GO
+ALTER DATABASE [LuminaDB] SET READ_COMMITTED_SNAPSHOT OFF 
+GO
+ALTER DATABASE [LuminaDB] SET HONOR_BROKER_PRIORITY OFF 
+GO
+ALTER DATABASE [LuminaDB] SET RECOVERY SIMPLE 
+GO
+ALTER DATABASE [LuminaDB] SET  MULTI_USER 
+GO
+ALTER DATABASE [LuminaDB] SET PAGE_VERIFY CHECKSUM  
+GO
+ALTER DATABASE [LuminaDB] SET DB_CHAINING OFF 
+GO
+ALTER DATABASE [LuminaDB] SET FILESTREAM( NON_TRANSACTED_ACCESS = OFF ) 
+GO
+ALTER DATABASE [LuminaDB] SET TARGET_RECOVERY_TIME = 60 SECONDS 
+GO
+ALTER DATABASE [LuminaDB] SET DELAYED_DURABILITY = DISABLED 
+GO
+ALTER DATABASE [LuminaDB] SET OPTIMIZED_LOCKING = OFF 
+GO
+ALTER DATABASE [LuminaDB] SET ACCELERATED_DATABASE_RECOVERY = OFF  
+GO
+ALTER DATABASE [LuminaDB] SET QUERY_STORE = ON
+GO
+ALTER DATABASE [LuminaDB] SET QUERY_STORE (OPERATION_MODE = READ_WRITE, CLEANUP_POLICY = (STALE_QUERY_THRESHOLD_DAYS = 30), DATA_FLUSH_INTERVAL_SECONDS = 900, INTERVAL_LENGTH_MINUTES = 60, MAX_STORAGE_SIZE_MB = 1000, QUERY_CAPTURE_MODE = AUTO, SIZE_BASED_CLEANUP_MODE = AUTO, MAX_PLANS_PER_QUERY = 200, WAIT_STATS_CAPTURE_MODE = ON)
+GO
+USE [LuminaDB]
+GO
+/****** Object:  Table [dbo].[tblBienThe]    Script Date: 12/8/2026 3:37:56 PM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[tblBienThe](
+	[MaBienThe] [int] IDENTITY(1,1) NOT NULL,
+	[MaSanPham] [int] NOT NULL,
+	[MaMauSac] [int] NOT NULL,
+	[MaKichCo] [int] NOT NULL,
+	[GiaBan] [decimal](18, 2) NOT NULL,
+	[GiaNhap] [decimal](18, 2) NOT NULL,
+	[SoLuongTon] [int] NOT NULL,
+	[TrangThai] [nvarchar](20) NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[MaBienThe] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
+ CONSTRAINT [UQ_BienThe] UNIQUE NONCLUSTERED 
+(
+	[MaSanPham] ASC,
+	[MaMauSac] ASC,
+	[MaKichCo] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[tblChiTietBan]    Script Date: 12/8/2026 3:37:56 PM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[tblChiTietBan](
+	[MaChiTietBan] [int] IDENTITY(1,1) NOT NULL,
+	[MaHoaDon] [int] NOT NULL,
+	[MaBienThe] [int] NOT NULL,
+	[SoLuong] [int] NOT NULL,
+	[DonGiaBan] [decimal](18, 2) NOT NULL,
+	[ThanhTien]  AS (CONVERT([decimal](18,2),[SoLuong]*[DonGiaBan])) PERSISTED,
+PRIMARY KEY CLUSTERED 
+(
+	[MaChiTietBan] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[tblChiTietDoiTra]    Script Date: 12/8/2026 3:37:56 PM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[tblChiTietDoiTra](
+	[MaChiTietDoiTra] [int] IDENTITY(1,1) NOT NULL,
+	[MaPhieuDoiTra] [int] NOT NULL,
+	[MaChiTietBan] [int] NOT NULL,
+	[MaBienTheTra] [int] NOT NULL,
+	[MaBienTheDoi] [int] NULL,
+	[SoLuongTra] [int] NOT NULL,
+	[SoLuongDoi] [int] NOT NULL,
+	[DonGiaHoan] [decimal](18, 2) NOT NULL,
+	[DonGiaDoi] [decimal](18, 2) NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[MaChiTietDoiTra] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[tblChiTietPhieuNhap]    Script Date: 12/8/2026 3:37:56 PM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[tblChiTietPhieuNhap](
+	[MaChiTietNhap] [int] IDENTITY(1,1) NOT NULL,
+	[MaPhieuNhap] [int] NOT NULL,
+	[MaBienThe] [int] NOT NULL,
+	[SoLuongNhap] [int] NOT NULL,
+	[DonGiaNhap] [decimal](18, 2) NOT NULL,
+	[ThanhTien]  AS (CONVERT([decimal](18,2),[SoLuongNhap]*[DonGiaNhap])) PERSISTED,
+PRIMARY KEY CLUSTERED 
+(
+	[MaChiTietNhap] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[tblHoaDon]    Script Date: 12/8/2026 3:37:56 PM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[tblHoaDon](
+	[MaHoaDon] [int] IDENTITY(1,1) NOT NULL,
+	[MaKhachHang] [int] NULL,
+	[MaTaiKhoan] [int] NOT NULL,
+	[NgayLap] [datetime2](7) NOT NULL,
+	[NgayXacNhan] [datetime2](7) NULL,
+	[LoaiHoaDon] [nvarchar](20) NOT NULL,
+	[GiamGia] [decimal](18, 2) NOT NULL,
+	[PhuongThucThanhToan] [nvarchar](30) NULL,
+	[TongTien] [decimal](18, 2) NOT NULL,
+	[TrangThai] [nvarchar](30) NOT NULL,
+	[DaTruKho] [bit] NOT NULL,
+	[DaHoanKho] [bit] NOT NULL,
+	[GhiChu] [nvarchar](500) NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[MaHoaDon] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[tblKhachHang]    Script Date: 12/8/2026 3:37:56 PM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[tblKhachHang](
+	[MaKhachHang] [int] IDENTITY(1,1) NOT NULL,
+	[TenKhachHang] [nvarchar](100) NOT NULL,
+	[SDT] [varchar](15) NULL,
+	[Email] [varchar](100) NULL,
+	[DiaChi] [nvarchar](255) NULL,
+	[TrangThai] [nvarchar](20) NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[MaKhachHang] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[tblKichCo]    Script Date: 12/8/2026 3:37:56 PM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[tblKichCo](
+	[MaKichCo] [int] IDENTITY(1,1) NOT NULL,
+	[TenKichCo] [nvarchar](20) NOT NULL,
+	[MoTa] [nvarchar](255) NULL,
+	[TrangThai] [nvarchar](20) NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[MaKichCo] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
+UNIQUE NONCLUSTERED 
+(
+	[TenKichCo] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[tblLichSuKho]    Script Date: 12/8/2026 3:37:56 PM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[tblLichSuKho](
+	[MaLichSuKho] [bigint] IDENTITY(1,1) NOT NULL,
+	[MaBienThe] [int] NOT NULL,
+	[MaTaiKhoan] [int] NOT NULL,
+	[LoaiGiaoDich] [nvarchar](30) NOT NULL,
+	[SoLuongThayDoi] [int] NOT NULL,
+	[SoLuongTruoc] [int] NOT NULL,
+	[SoLuongSau] [int] NOT NULL,
+	[MaChungTu] [int] NULL,
+	[NgayGiaoDich] [datetime2](7) NOT NULL,
+	[GhiChu] [nvarchar](500) NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[MaLichSuKho] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[tblMauSac]    Script Date: 12/8/2026 3:37:56 PM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[tblMauSac](
+	[MaMauSac] [int] IDENTITY(1,1) NOT NULL,
+	[TenMauSac] [nvarchar](50) NOT NULL,
+	[MaMau] [varchar](10) NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[MaMauSac] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
+UNIQUE NONCLUSTERED 
+(
+	[TenMauSac] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[tblNhaCungCap]    Script Date: 12/8/2026 3:37:56 PM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[tblNhaCungCap](
+	[MaNhaCungCap] [int] IDENTITY(1,1) NOT NULL,
+	[TenNhaCungCap] [nvarchar](150) NOT NULL,
+	[SDT] [varchar](15) NULL,
+	[DiaChi] [nvarchar](255) NULL,
+	[Email] [varchar](100) NULL,
+	[TrangThai] [nvarchar](20) NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[MaNhaCungCap] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[tblPhieuDoiTra]    Script Date: 12/8/2026 3:37:56 PM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[tblPhieuDoiTra](
+	[MaPhieuDoiTra] [int] IDENTITY(1,1) NOT NULL,
+	[MaHoaDon] [int] NOT NULL,
+	[MaTaiKhoan] [int] NOT NULL,
+	[NgayDoiTra] [datetime2](7) NOT NULL,
+	[LoaiDoiTra] [nvarchar](20) NOT NULL,
+	[LyDo] [nvarchar](500) NULL,
+	[TongTienHoan] [decimal](18, 2) NOT NULL,
+	[TrangThai] [nvarchar](20) NOT NULL,
+	[GhiChu] [nvarchar](500) NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[MaPhieuDoiTra] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[tblPhieuNhap]    Script Date: 12/8/2026 3:37:56 PM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[tblPhieuNhap](
+	[MaPhieuNhap] [int] IDENTITY(1,1) NOT NULL,
+	[MaNhaCungCap] [int] NOT NULL,
+	[MaTaiKhoan] [int] NOT NULL,
+	[NgayNhap] [datetime2](7) NOT NULL,
+	[TrangThai] [nvarchar](20) NOT NULL,
+	[GhiChu] [nvarchar](500) NULL,
+	[TongTien] [decimal](18, 2) NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[MaPhieuNhap] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[tblSanPham]    Script Date: 12/8/2026 3:37:56 PM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[tblSanPham](
+	[MaSanPham] [int] IDENTITY(1,1) NOT NULL,
+	[MaThuongHieu] [int] NOT NULL,
+	[TenSanPham] [nvarchar](150) NOT NULL,
+	[MoTa] [nvarchar](1000) NULL,
+	[HinhAnh] [nvarchar](500) NULL,
+	[TrangThai] [nvarchar](20) NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[MaSanPham] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[tblTaiKhoan]    Script Date: 12/8/2026 3:37:56 PM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[tblTaiKhoan](
+	[MaTaiKhoan] [int] IDENTITY(1,1) NOT NULL,
+	[MaVaiTro] [int] NOT NULL,
+	[TenDangNhap] [varchar](50) NOT NULL,
+	[MatKhau] [nvarchar](255) NOT NULL,
+	[HoTen] [nvarchar](100) NOT NULL,
+	[Email] [varchar](100) NULL,
+	[SDT] [varchar](15) NULL,
+	[TrangThai] [nvarchar](20) NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[MaTaiKhoan] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
+UNIQUE NONCLUSTERED 
+(
+	[TenDangNhap] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[tblThuongHieu]    Script Date: 12/8/2026 3:37:56 PM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[tblThuongHieu](
+	[MaThuongHieu] [int] IDENTITY(1,1) NOT NULL,
+	[TenThuongHieu] [nvarchar](100) NOT NULL,
+	[MoTa] [nvarchar](500) NULL,
+	[TrangThai] [nvarchar](20) NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[MaThuongHieu] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
+UNIQUE NONCLUSTERED 
+(
+	[TenThuongHieu] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[tblVaiTro]    Script Date: 12/8/2026 3:37:56 PM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[tblVaiTro](
+	[MaVaiTro] [int] IDENTITY(1,1) NOT NULL,
+	[TenVaiTro] [nvarchar](50) NOT NULL,
+	[MoTa] [nvarchar](255) NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[MaVaiTro] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
+UNIQUE NONCLUSTERED 
+(
+	[TenVaiTro] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Index [IX_BienThe_SanPham]    Script Date: 12/8/2026 3:37:56 PM ******/
+CREATE NONCLUSTERED INDEX [IX_BienThe_SanPham] ON [dbo].[tblBienThe]
+(
+	[MaSanPham] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+GO
+/****** Object:  Index [IX_ChiTietBan_HoaDon]    Script Date: 12/8/2026 3:37:56 PM ******/
+CREATE NONCLUSTERED INDEX [IX_ChiTietBan_HoaDon] ON [dbo].[tblChiTietBan]
+(
+	[MaHoaDon] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+GO
+/****** Object:  Index [IX_HoaDon_NgayLap]    Script Date: 12/8/2026 3:37:56 PM ******/
+CREATE NONCLUSTERED INDEX [IX_HoaDon_NgayLap] ON [dbo].[tblHoaDon]
+(
+	[NgayLap] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+GO
+SET ANSI_PADDING ON
+GO
+/****** Object:  Index [IX_HoaDon_TrangThai]    Script Date: 12/8/2026 3:37:56 PM ******/
+CREATE NONCLUSTERED INDEX [IX_HoaDon_TrangThai] ON [dbo].[tblHoaDon]
+(
+	[TrangThai] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+GO
+SET ANSI_PADDING ON
+GO
+/****** Object:  Index [UX_KhachHang_SDT]    Script Date: 12/8/2026 3:37:56 PM ******/
+CREATE UNIQUE NONCLUSTERED INDEX [UX_KhachHang_SDT] ON [dbo].[tblKhachHang]
+(
+	[SDT] ASC
+)
+WHERE ([SDT] IS NOT NULL)
+WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+GO
+/****** Object:  Index [IX_LichSuKho_BienThe_Ngay]    Script Date: 12/8/2026 3:37:56 PM ******/
+CREATE NONCLUSTERED INDEX [IX_LichSuKho_BienThe_Ngay] ON [dbo].[tblLichSuKho]
+(
+	[MaBienThe] ASC,
+	[NgayGiaoDich] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+GO
+SET ANSI_PADDING ON
+GO
+/****** Object:  Index [UX_NhaCungCap_SDT]    Script Date: 12/8/2026 3:37:56 PM ******/
+CREATE UNIQUE NONCLUSTERED INDEX [UX_NhaCungCap_SDT] ON [dbo].[tblNhaCungCap]
+(
+	[SDT] ASC
+)
+WHERE ([SDT] IS NOT NULL)
+WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+GO
+/****** Object:  Index [IX_PhieuNhap_NgayNhap]    Script Date: 12/8/2026 3:37:56 PM ******/
+CREATE NONCLUSTERED INDEX [IX_PhieuNhap_NgayNhap] ON [dbo].[tblPhieuNhap]
+(
+	[NgayNhap] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+GO
+SET ANSI_PADDING ON
+GO
+/****** Object:  Index [UX_TaiKhoan_Email]    Script Date: 12/8/2026 3:37:56 PM ******/
+CREATE UNIQUE NONCLUSTERED INDEX [UX_TaiKhoan_Email] ON [dbo].[tblTaiKhoan]
+(
+	[Email] ASC
+)
+WHERE ([Email] IS NOT NULL)
+WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+GO
+ALTER TABLE [dbo].[tblBienThe] ADD  DEFAULT ((0)) FOR [GiaBan]
+GO
+ALTER TABLE [dbo].[tblBienThe] ADD  DEFAULT ((0)) FOR [GiaNhap]
+GO
+ALTER TABLE [dbo].[tblBienThe] ADD  DEFAULT ((0)) FOR [SoLuongTon]
+GO
+ALTER TABLE [dbo].[tblBienThe] ADD  DEFAULT (N'HoatDong') FOR [TrangThai]
+GO
+ALTER TABLE [dbo].[tblChiTietDoiTra] ADD  DEFAULT ((0)) FOR [SoLuongTra]
+GO
+ALTER TABLE [dbo].[tblChiTietDoiTra] ADD  DEFAULT ((0)) FOR [SoLuongDoi]
+GO
+ALTER TABLE [dbo].[tblChiTietDoiTra] ADD  DEFAULT ((0)) FOR [DonGiaHoan]
+GO
+ALTER TABLE [dbo].[tblChiTietDoiTra] ADD  DEFAULT ((0)) FOR [DonGiaDoi]
+GO
+ALTER TABLE [dbo].[tblHoaDon] ADD  DEFAULT (sysdatetime()) FOR [NgayLap]
+GO
+ALTER TABLE [dbo].[tblHoaDon] ADD  DEFAULT (N'BanHang') FOR [LoaiHoaDon]
+GO
+ALTER TABLE [dbo].[tblHoaDon] ADD  DEFAULT ((0)) FOR [GiamGia]
+GO
+ALTER TABLE [dbo].[tblHoaDon] ADD  DEFAULT ((0)) FOR [TongTien]
+GO
+ALTER TABLE [dbo].[tblHoaDon] ADD  DEFAULT (N'ChoXacNhan') FOR [TrangThai]
+GO
+ALTER TABLE [dbo].[tblHoaDon] ADD  DEFAULT ((0)) FOR [DaTruKho]
+GO
+ALTER TABLE [dbo].[tblHoaDon] ADD  DEFAULT ((0)) FOR [DaHoanKho]
+GO
+ALTER TABLE [dbo].[tblKhachHang] ADD  DEFAULT (N'HoatDong') FOR [TrangThai]
+GO
+ALTER TABLE [dbo].[tblKichCo] ADD  DEFAULT (N'HoatDong') FOR [TrangThai]
+GO
+ALTER TABLE [dbo].[tblLichSuKho] ADD  DEFAULT (sysdatetime()) FOR [NgayGiaoDich]
+GO
+ALTER TABLE [dbo].[tblNhaCungCap] ADD  CONSTRAINT [DF_NhaCungCap_TrangThai]  DEFAULT (N'Đang hoạt động') FOR [TrangThai]
+GO
+ALTER TABLE [dbo].[tblPhieuDoiTra] ADD  DEFAULT (sysdatetime()) FOR [NgayDoiTra]
+GO
+ALTER TABLE [dbo].[tblPhieuDoiTra] ADD  DEFAULT ((0)) FOR [TongTienHoan]
+GO
+ALTER TABLE [dbo].[tblPhieuDoiTra] ADD  DEFAULT (N'ChoXacNhan') FOR [TrangThai]
+GO
+ALTER TABLE [dbo].[tblPhieuNhap] ADD  DEFAULT (sysdatetime()) FOR [NgayNhap]
+GO
+ALTER TABLE [dbo].[tblPhieuNhap] ADD  DEFAULT (N'ChoXacNhan') FOR [TrangThai]
+GO
+ALTER TABLE [dbo].[tblPhieuNhap] ADD  DEFAULT ((0)) FOR [TongTien]
+GO
+ALTER TABLE [dbo].[tblSanPham] ADD  DEFAULT (N'HoatDong') FOR [TrangThai]
+GO
+ALTER TABLE [dbo].[tblTaiKhoan] ADD  CONSTRAINT [DF_TaiKhoan_TrangThai]  DEFAULT (N'Đang hoạt động') FOR [TrangThai]
+GO
+ALTER TABLE [dbo].[tblThuongHieu] ADD  DEFAULT (N'HoatDong') FOR [TrangThai]
+GO
+ALTER TABLE [dbo].[tblBienThe]  WITH CHECK ADD  CONSTRAINT [FK_BienThe_KichCo] FOREIGN KEY([MaKichCo])
+REFERENCES [dbo].[tblKichCo] ([MaKichCo])
+GO
+ALTER TABLE [dbo].[tblBienThe] CHECK CONSTRAINT [FK_BienThe_KichCo]
+GO
+ALTER TABLE [dbo].[tblBienThe]  WITH CHECK ADD  CONSTRAINT [FK_BienThe_MauSac] FOREIGN KEY([MaMauSac])
+REFERENCES [dbo].[tblMauSac] ([MaMauSac])
+GO
+ALTER TABLE [dbo].[tblBienThe] CHECK CONSTRAINT [FK_BienThe_MauSac]
+GO
+ALTER TABLE [dbo].[tblBienThe]  WITH CHECK ADD  CONSTRAINT [FK_BienThe_SanPham] FOREIGN KEY([MaSanPham])
+REFERENCES [dbo].[tblSanPham] ([MaSanPham])
+GO
+ALTER TABLE [dbo].[tblBienThe] CHECK CONSTRAINT [FK_BienThe_SanPham]
+GO
+ALTER TABLE [dbo].[tblChiTietBan]  WITH CHECK ADD  CONSTRAINT [FK_ChiTietBan_BienThe] FOREIGN KEY([MaBienThe])
+REFERENCES [dbo].[tblBienThe] ([MaBienThe])
+GO
+ALTER TABLE [dbo].[tblChiTietBan] CHECK CONSTRAINT [FK_ChiTietBan_BienThe]
+GO
+ALTER TABLE [dbo].[tblChiTietBan]  WITH CHECK ADD  CONSTRAINT [FK_ChiTietBan_HoaDon] FOREIGN KEY([MaHoaDon])
+REFERENCES [dbo].[tblHoaDon] ([MaHoaDon])
+GO
+ALTER TABLE [dbo].[tblChiTietBan] CHECK CONSTRAINT [FK_ChiTietBan_HoaDon]
+GO
+ALTER TABLE [dbo].[tblChiTietDoiTra]  WITH CHECK ADD  CONSTRAINT [FK_CTDT_BienTheDoi] FOREIGN KEY([MaBienTheDoi])
+REFERENCES [dbo].[tblBienThe] ([MaBienThe])
+GO
+ALTER TABLE [dbo].[tblChiTietDoiTra] CHECK CONSTRAINT [FK_CTDT_BienTheDoi]
+GO
+ALTER TABLE [dbo].[tblChiTietDoiTra]  WITH CHECK ADD  CONSTRAINT [FK_CTDT_BienTheTra] FOREIGN KEY([MaBienTheTra])
+REFERENCES [dbo].[tblBienThe] ([MaBienThe])
+GO
+ALTER TABLE [dbo].[tblChiTietDoiTra] CHECK CONSTRAINT [FK_CTDT_BienTheTra]
+GO
+ALTER TABLE [dbo].[tblChiTietDoiTra]  WITH CHECK ADD  CONSTRAINT [FK_CTDT_ChiTietBan] FOREIGN KEY([MaChiTietBan])
+REFERENCES [dbo].[tblChiTietBan] ([MaChiTietBan])
+GO
+ALTER TABLE [dbo].[tblChiTietDoiTra] CHECK CONSTRAINT [FK_CTDT_ChiTietBan]
+GO
+ALTER TABLE [dbo].[tblChiTietDoiTra]  WITH CHECK ADD  CONSTRAINT [FK_CTDT_PhieuDoiTra] FOREIGN KEY([MaPhieuDoiTra])
+REFERENCES [dbo].[tblPhieuDoiTra] ([MaPhieuDoiTra])
+GO
+ALTER TABLE [dbo].[tblChiTietDoiTra] CHECK CONSTRAINT [FK_CTDT_PhieuDoiTra]
+GO
+ALTER TABLE [dbo].[tblChiTietPhieuNhap]  WITH CHECK ADD  CONSTRAINT [FK_CTPN_BienThe] FOREIGN KEY([MaBienThe])
+REFERENCES [dbo].[tblBienThe] ([MaBienThe])
+GO
+ALTER TABLE [dbo].[tblChiTietPhieuNhap] CHECK CONSTRAINT [FK_CTPN_BienThe]
+GO
+ALTER TABLE [dbo].[tblChiTietPhieuNhap]  WITH CHECK ADD  CONSTRAINT [FK_CTPN_PhieuNhap] FOREIGN KEY([MaPhieuNhap])
+REFERENCES [dbo].[tblPhieuNhap] ([MaPhieuNhap])
+GO
+ALTER TABLE [dbo].[tblChiTietPhieuNhap] CHECK CONSTRAINT [FK_CTPN_PhieuNhap]
+GO
+ALTER TABLE [dbo].[tblHoaDon]  WITH CHECK ADD  CONSTRAINT [FK_HoaDon_KhachHang] FOREIGN KEY([MaKhachHang])
+REFERENCES [dbo].[tblKhachHang] ([MaKhachHang])
+GO
+ALTER TABLE [dbo].[tblHoaDon] CHECK CONSTRAINT [FK_HoaDon_KhachHang]
+GO
+ALTER TABLE [dbo].[tblHoaDon]  WITH CHECK ADD  CONSTRAINT [FK_HoaDon_TaiKhoan] FOREIGN KEY([MaTaiKhoan])
+REFERENCES [dbo].[tblTaiKhoan] ([MaTaiKhoan])
+GO
+ALTER TABLE [dbo].[tblHoaDon] CHECK CONSTRAINT [FK_HoaDon_TaiKhoan]
+GO
+ALTER TABLE [dbo].[tblLichSuKho]  WITH CHECK ADD  CONSTRAINT [FK_LSK_BienThe] FOREIGN KEY([MaBienThe])
+REFERENCES [dbo].[tblBienThe] ([MaBienThe])
+GO
+ALTER TABLE [dbo].[tblLichSuKho] CHECK CONSTRAINT [FK_LSK_BienThe]
+GO
+ALTER TABLE [dbo].[tblLichSuKho]  WITH CHECK ADD  CONSTRAINT [FK_LSK_TaiKhoan] FOREIGN KEY([MaTaiKhoan])
+REFERENCES [dbo].[tblTaiKhoan] ([MaTaiKhoan])
+GO
+ALTER TABLE [dbo].[tblLichSuKho] CHECK CONSTRAINT [FK_LSK_TaiKhoan]
+GO
+ALTER TABLE [dbo].[tblPhieuDoiTra]  WITH CHECK ADD  CONSTRAINT [FK_PhieuDoiTra_HoaDon] FOREIGN KEY([MaHoaDon])
+REFERENCES [dbo].[tblHoaDon] ([MaHoaDon])
+GO
+ALTER TABLE [dbo].[tblPhieuDoiTra] CHECK CONSTRAINT [FK_PhieuDoiTra_HoaDon]
+GO
+ALTER TABLE [dbo].[tblPhieuDoiTra]  WITH CHECK ADD  CONSTRAINT [FK_PhieuDoiTra_TaiKhoan] FOREIGN KEY([MaTaiKhoan])
+REFERENCES [dbo].[tblTaiKhoan] ([MaTaiKhoan])
+GO
+ALTER TABLE [dbo].[tblPhieuDoiTra] CHECK CONSTRAINT [FK_PhieuDoiTra_TaiKhoan]
+GO
+ALTER TABLE [dbo].[tblPhieuNhap]  WITH CHECK ADD  CONSTRAINT [FK_PhieuNhap_NCC] FOREIGN KEY([MaNhaCungCap])
+REFERENCES [dbo].[tblNhaCungCap] ([MaNhaCungCap])
+GO
+ALTER TABLE [dbo].[tblPhieuNhap] CHECK CONSTRAINT [FK_PhieuNhap_NCC]
+GO
+ALTER TABLE [dbo].[tblPhieuNhap]  WITH CHECK ADD  CONSTRAINT [FK_PhieuNhap_TaiKhoan] FOREIGN KEY([MaTaiKhoan])
+REFERENCES [dbo].[tblTaiKhoan] ([MaTaiKhoan])
+GO
+ALTER TABLE [dbo].[tblPhieuNhap] CHECK CONSTRAINT [FK_PhieuNhap_TaiKhoan]
+GO
+ALTER TABLE [dbo].[tblSanPham]  WITH CHECK ADD  CONSTRAINT [FK_SanPham_ThuongHieu] FOREIGN KEY([MaThuongHieu])
+REFERENCES [dbo].[tblThuongHieu] ([MaThuongHieu])
+GO
+ALTER TABLE [dbo].[tblSanPham] CHECK CONSTRAINT [FK_SanPham_ThuongHieu]
+GO
+ALTER TABLE [dbo].[tblTaiKhoan]  WITH CHECK ADD  CONSTRAINT [FK_TaiKhoan_VaiTro] FOREIGN KEY([MaVaiTro])
+REFERENCES [dbo].[tblVaiTro] ([MaVaiTro])
+GO
+ALTER TABLE [dbo].[tblTaiKhoan] CHECK CONSTRAINT [FK_TaiKhoan_VaiTro]
+GO
+ALTER TABLE [dbo].[tblBienThe]  WITH CHECK ADD  CONSTRAINT [CK_BienThe_GiaBan] CHECK  (([GiaBan]>=(0)))
+GO
+ALTER TABLE [dbo].[tblBienThe] CHECK CONSTRAINT [CK_BienThe_GiaBan]
+GO
+ALTER TABLE [dbo].[tblBienThe]  WITH CHECK ADD  CONSTRAINT [CK_BienThe_GiaNhap] CHECK  (([GiaNhap]>=(0)))
+GO
+ALTER TABLE [dbo].[tblBienThe] CHECK CONSTRAINT [CK_BienThe_GiaNhap]
+GO
+ALTER TABLE [dbo].[tblBienThe]  WITH CHECK ADD  CONSTRAINT [CK_BienThe_Ton] CHECK  (([SoLuongTon]>=(0)))
+GO
+ALTER TABLE [dbo].[tblBienThe] CHECK CONSTRAINT [CK_BienThe_Ton]
+GO
+ALTER TABLE [dbo].[tblChiTietBan]  WITH CHECK ADD  CONSTRAINT [CK_ChiTietBan_DonGia] CHECK  (([DonGiaBan]>=(0)))
+GO
+ALTER TABLE [dbo].[tblChiTietBan] CHECK CONSTRAINT [CK_ChiTietBan_DonGia]
+GO
+ALTER TABLE [dbo].[tblChiTietBan]  WITH CHECK ADD  CONSTRAINT [CK_ChiTietBan_SoLuong] CHECK  (([SoLuong]>(0)))
+GO
+ALTER TABLE [dbo].[tblChiTietBan] CHECK CONSTRAINT [CK_ChiTietBan_SoLuong]
+GO
+ALTER TABLE [dbo].[tblChiTietDoiTra]  WITH CHECK ADD  CONSTRAINT [CK_CTDT_DonGia] CHECK  (([DonGiaHoan]>=(0) AND [DonGiaDoi]>=(0)))
+GO
+ALTER TABLE [dbo].[tblChiTietDoiTra] CHECK CONSTRAINT [CK_CTDT_DonGia]
+GO
+ALTER TABLE [dbo].[tblChiTietDoiTra]  WITH CHECK ADD  CONSTRAINT [CK_CTDT_SoLuong] CHECK  (([SoLuongTra]>=(0) AND [SoLuongDoi]>=(0) AND ([SoLuongTra]>(0) OR [SoLuongDoi]>(0))))
+GO
+ALTER TABLE [dbo].[tblChiTietDoiTra] CHECK CONSTRAINT [CK_CTDT_SoLuong]
+GO
+ALTER TABLE [dbo].[tblChiTietPhieuNhap]  WITH CHECK ADD  CONSTRAINT [CK_CTPN_DonGia] CHECK  (([DonGiaNhap]>=(0)))
+GO
+ALTER TABLE [dbo].[tblChiTietPhieuNhap] CHECK CONSTRAINT [CK_CTPN_DonGia]
+GO
+ALTER TABLE [dbo].[tblChiTietPhieuNhap]  WITH CHECK ADD  CONSTRAINT [CK_CTPN_SoLuong] CHECK  (([SoLuongNhap]>(0)))
+GO
+ALTER TABLE [dbo].[tblChiTietPhieuNhap] CHECK CONSTRAINT [CK_CTPN_SoLuong]
+GO
+ALTER TABLE [dbo].[tblHoaDon]  WITH CHECK ADD  CONSTRAINT [CK_HoaDon_GiamGia] CHECK  (([GiamGia]>=(0)))
+GO
+ALTER TABLE [dbo].[tblHoaDon] CHECK CONSTRAINT [CK_HoaDon_GiamGia]
+GO
+ALTER TABLE [dbo].[tblHoaDon]  WITH CHECK ADD  CONSTRAINT [CK_HoaDon_Loai] CHECK  (([LoaiHoaDon]=N'BanHang' OR [LoaiHoaDon]=N'DatHang'))
+GO
+ALTER TABLE [dbo].[tblHoaDon] CHECK CONSTRAINT [CK_HoaDon_Loai]
+GO
+ALTER TABLE [dbo].[tblHoaDon]  WITH CHECK ADD  CONSTRAINT [CK_HoaDon_TongTien] CHECK  (([TongTien]>=(0)))
+GO
+ALTER TABLE [dbo].[tblHoaDon] CHECK CONSTRAINT [CK_HoaDon_TongTien]
+GO
+ALTER TABLE [dbo].[tblHoaDon]  WITH CHECK ADD  CONSTRAINT [CK_HoaDon_TrangThai] CHECK  (([TrangThai]=N'DaHuy' OR [TrangThai]=N'DaHoanTat' OR [TrangThai]=N'DaThanhToan' OR [TrangThai]=N'DaXacNhan' OR [TrangThai]=N'ChoXacNhan'))
+GO
+ALTER TABLE [dbo].[tblHoaDon] CHECK CONSTRAINT [CK_HoaDon_TrangThai]
+GO
+ALTER TABLE [dbo].[tblLichSuKho]  WITH CHECK ADD  CONSTRAINT [CK_LSK_Loai] CHECK  (([LoaiGiaoDich]=N'DieuChinh' OR [LoaiGiaoDich]=N'HuyDon' OR [LoaiGiaoDich]=N'DoiHang' OR [LoaiGiaoDich]=N'TraHang' OR [LoaiGiaoDich]=N'BanHang' OR [LoaiGiaoDich]=N'NhapHang'))
+GO
+ALTER TABLE [dbo].[tblLichSuKho] CHECK CONSTRAINT [CK_LSK_Loai]
+GO
+ALTER TABLE [dbo].[tblLichSuKho]  WITH CHECK ADD  CONSTRAINT [CK_LSK_SoLuong] CHECK  (([SoLuongTruoc]>=(0) AND [SoLuongSau]>=(0) AND [SoLuongSau]=([SoLuongTruoc]+[SoLuongThayDoi])))
+GO
+ALTER TABLE [dbo].[tblLichSuKho] CHECK CONSTRAINT [CK_LSK_SoLuong]
+GO
+ALTER TABLE [dbo].[tblPhieuDoiTra]  WITH CHECK ADD  CONSTRAINT [CK_PhieuDoiTra_Loai] CHECK  (([LoaiDoiTra]=N'TraHang' OR [LoaiDoiTra]=N'DoiHang'))
+GO
+ALTER TABLE [dbo].[tblPhieuDoiTra] CHECK CONSTRAINT [CK_PhieuDoiTra_Loai]
+GO
+ALTER TABLE [dbo].[tblPhieuDoiTra]  WITH CHECK ADD  CONSTRAINT [CK_PhieuDoiTra_TienHoan] CHECK  (([TongTienHoan]>=(0)))
+GO
+ALTER TABLE [dbo].[tblPhieuDoiTra] CHECK CONSTRAINT [CK_PhieuDoiTra_TienHoan]
+GO
+ALTER TABLE [dbo].[tblPhieuDoiTra]  WITH CHECK ADD  CONSTRAINT [CK_PhieuDoiTra_TrangThai] CHECK  (([TrangThai]=N'DaHuy' OR [TrangThai]=N'DaHoanTat' OR [TrangThai]=N'ChoXacNhan'))
+GO
+ALTER TABLE [dbo].[tblPhieuDoiTra] CHECK CONSTRAINT [CK_PhieuDoiTra_TrangThai]
+GO
+ALTER TABLE [dbo].[tblPhieuNhap]  WITH CHECK ADD  CONSTRAINT [CK_PhieuNhap_TongTien] CHECK  (([TongTien]>=(0)))
+GO
+ALTER TABLE [dbo].[tblPhieuNhap] CHECK CONSTRAINT [CK_PhieuNhap_TongTien]
+GO
+ALTER TABLE [dbo].[tblPhieuNhap]  WITH CHECK ADD  CONSTRAINT [CK_PhieuNhap_TrangThai] CHECK  (([TrangThai]=N'DaHuy' OR [TrangThai]=N'DaNhapKho' OR [TrangThai]=N'ChoXacNhan'))
+GO
+ALTER TABLE [dbo].[tblPhieuNhap] CHECK CONSTRAINT [CK_PhieuNhap_TrangThai]
+GO
+ALTER TABLE [dbo].[tblTaiKhoan]  WITH CHECK ADD  CONSTRAINT [CK_TaiKhoan_TrangThai] CHECK  (([TrangThai]=N'Ngừng hoạt động' OR [TrangThai]=N'Đang hoạt động'))
+GO
+ALTER TABLE [dbo].[tblTaiKhoan] CHECK CONSTRAINT [CK_TaiKhoan_TrangThai]
+GO
+USE [master]
+GO
+ALTER DATABASE [LuminaDB] SET  READ_WRITE 
+GO
