@@ -46,10 +46,13 @@ namespace LuminaApp.GUI.Controls
                 e.Graphics.FillPath(b, path);
 
             Color chu = DangChon ? Color.White : ForeColor;
-            using (var fIcon = new Font("Segoe UI Symbol", 10.5f))
-                TextRenderer.DrawText(e.Graphics, BieuTuongChu, fIcon, new Rectangle(10, 0, 28, Height), chu,
-                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
-            TextRenderer.DrawText(e.Graphics, Text, Font, new Rectangle(44, 0, Width - 44, Height), chu,
+            if (BieuTuongVe.CoIcon(BieuTuongChu))
+                BieuTuongVe.Ve(e.Graphics, BieuTuongChu, new Rectangle(14, (Height - 20) / 2, 20, 20), DangChon ? Color.White : MauChon);
+            else
+                using (var fIcon = new Font("Segoe UI Symbol", 10.5f))
+                    TextRenderer.DrawText(e.Graphics, BieuTuongChu, fIcon, new Rectangle(10, 0, 28, Height), chu,
+                        TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            TextRenderer.DrawText(e.Graphics, Text, Font, new Rectangle(46, 0, Width - 46, Height), chu,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
         }
     }

@@ -35,7 +35,8 @@ namespace LuminaApp.GUI.Views.TongQuan
         {
             _service = service;
             BackColor = GiaoDien.Nen;
-            AutoScroll = true;
+            // Chiều cao tối thiểu đủ cho cả bảng "Đơn hàng gần đây"; thiếu chỗ thì trang cuộn được
+            AutoScrollMinSize = new Size(LogicalToDeviceUnits(1000), LogicalToDeviceUnits(800));
             AutoScrollMinSize = new Size(1000, 720);
 
             var goc = new TableLayoutPanel
@@ -43,14 +44,15 @@ namespace LuminaApp.GUI.Views.TongQuan
                 Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4,
                 Padding = new Padding(24, 16, 24, 16), BackColor = GiaoDien.Nen
             };
-            goc.RowStyles.Add(new RowStyle(SizeType.Absolute, 76));
-            goc.RowStyles.Add(new RowStyle(SizeType.Absolute, 112));
-            goc.RowStyles.Add(new RowStyle(SizeType.Absolute, 292));
+            goc.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(76)));
+            goc.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(156)));
+            goc.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(270)));
             goc.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             goc.Controls.Add(TaoDau(), 0, 0);
             goc.Controls.Add(TaoHangThe(), 0, 1);
             goc.Controls.Add(TaoHangGiua(), 0, 2);
             goc.Controls.Add(TaoDonGanDay(), 0, 3);
+            goc.MinimumSize = new Size(LogicalToDeviceUnits(1000), LogicalToDeviceUnits(800));   // đủ chỗ cho mọi khối; thiếu thì trang cuộn
             Controls.Add(goc);
 
             Load += async (s, e) => await TaiDuLieuAsync();
@@ -60,8 +62,9 @@ namespace LuminaApp.GUI.Views.TongQuan
         private Control TaoDau()
         {
             var p = new Panel { Dock = DockStyle.Fill, BackColor = GiaoDien.Nen };
-            p.Controls.Add(Nhan("Tổng quan", 22f, FontStyle.Bold, GiaoDien.Text, 0, 0, GiaoDien.Nen));
-            p.Controls.Add(Nhan("Theo dõi doanh thu, đơn hàng và tồn kho tại cửa hàng.", 10f, FontStyle.Regular, GiaoDien.Muted, 0, 42, GiaoDien.Nen));
+            var tieuDe = Nhan("Tổng quan", 20f, FontStyle.Bold, GiaoDien.Text, 0, 0, GiaoDien.Nen);
+            var moTa = Nhan("Theo dõi doanh thu, đơn hàng và tồn kho tại cửa hàng.", 10f, FontStyle.Regular, GiaoDien.Muted, 0, 0, GiaoDien.Nen);
+            p.Controls.Add(tieuDe); p.Controls.Add(moTa); XepDuoi(tieuDe, moTa, 2);
 
             var lblKy = Nhan("KỲ BÁO CÁO", 8.5f, FontStyle.Bold, GiaoDien.Muted, 0, 0, GiaoDien.Nen);
             cboKy.DropDownStyle = ComboBoxStyle.DropDownList;
@@ -108,7 +111,7 @@ namespace LuminaApp.GUI.Views.TongQuan
             return new RoundedPanel
             {
                 Dock = DockStyle.Fill, BackColor = GiaoDien.Nen, FillColor = Color.White,
-                BorderColor = GiaoDien.Vien, Radius = 8, Margin = new Padding(0, 0, 12, 0)
+                BorderColor = GiaoDien.Vien, Radius = 8, Margin = new Padding(0, 0, 12, 14)
             };
         }
 
@@ -116,19 +119,20 @@ namespace LuminaApp.GUI.Views.TongQuan
                                              out Label giaTri, out Label phu)
         {
             RoundedPanel card = TaoKhung();
-            card.Controls.Add(Nhan(tieuDe, 9.5f, FontStyle.Regular, GiaoDien.Text, 16, 14, Color.White));
-            giaTri = Nhan("–", 22f, FontStyle.Bold, GiaoDien.Text, 14, 34, Color.White);
+            card.Controls.Add(Nhan(tieuDe, 9.5f, FontStyle.Regular, GiaoDien.Text, 16, 18, Color.White));
+            var tdThe = (Label)card.Controls[0];
+            giaTri = Nhan("–", 20f, FontStyle.Bold, GiaoDien.Text, 14, 34, Color.White);
             phu = Nhan("", 8.5f, FontStyle.Regular, GiaoDien.Muted, 16, 82, Color.White);
-            card.Controls.Add(giaTri); card.Controls.Add(phu);
+            card.Controls.Add(giaTri); card.Controls.Add(phu); giaTri.BackColor = Color.Transparent; XepDuoi(tdThe, giaTri, 12); XepDuoi(giaTri, phu, 6);
 
-            var icon = new RoundedPanel { Size = new Size(34, 34), Radius = 8, FillColor = nenIcon, ShowBorder = false, BackColor = Color.White };
+            var icon = new RoundedPanel { Size = new Size(32, 32), Radius = 8, FillColor = nenIcon, ShowBorder = false, BackColor = Color.White };
             icon.Controls.Add(new Label
             {
                 Dock = DockStyle.Fill, Text = bieuTuong, TextAlign = ContentAlignment.MiddleCenter,
                 ForeColor = mauIcon, BackColor = nenIcon, Font = new Font("Segoe UI Symbol", 11f, FontStyle.Bold)
             });
             card.Controls.Add(icon);
-            card.Resize += (s, e) => icon.Location = new Point(card.Width - icon.Width - 14, 14);
+            card.Resize += (s, e) => icon.Location = new Point(card.Width - icon.Width - 14, 12);
             return card;
         }
 
@@ -145,6 +149,7 @@ namespace LuminaApp.GUI.Views.TongQuan
             lblBieuDoTieuDe.ForeColor = GiaoDien.Text; lblBieuDoTieuDe.BackColor = Color.White;
             lblBieuDoTieuDe.Text = "Doanh thu theo ngày"; lblBieuDoTieuDe.Location = new Point(16, 12);
             var lblDonVi = Nhan("Đơn vị: triệu ₫", 8.5f, FontStyle.Regular, GiaoDien.Muted, 16, 36, Color.White);
+            XepDuoi(lblBieuDoTieuDe, lblDonVi, 1);
             var lblChuThich = Nhan("● Doanh thu", 8.5f, FontStyle.Regular, GiaoDien.Chu, 0, 14, Color.White);
             trai.Controls.Add(lblBieuDoTieuDe); trai.Controls.Add(lblDonVi); trai.Controls.Add(lblChuThich);
             bieuDo.Location = new Point(12, 62);
@@ -158,8 +163,9 @@ namespace LuminaApp.GUI.Views.TongQuan
 
             RoundedPanel phai = TaoKhung();
             phai.Margin = new Padding(0);
-            phai.Controls.Add(Nhan("Sản phẩm bán chạy", 11.5f, FontStyle.Bold, GiaoDien.Text, 16, 12, Color.White));
-            phai.Controls.Add(Nhan("Theo số lượng bán trong kỳ", 8.5f, FontStyle.Regular, GiaoDien.Muted, 16, 36, Color.White));
+            var tdPhai = Nhan("Sản phẩm bán chạy", 11.5f, FontStyle.Bold, GiaoDien.Text, 16, 12, Color.White);
+            var mtPhai = Nhan("Theo số lượng bán trong kỳ", 8.5f, FontStyle.Regular, GiaoDien.Muted, 16, 36, Color.White);
+            phai.Controls.Add(tdPhai); phai.Controls.Add(mtPhai); XepDuoi(tdPhai, mtPhai, 1);
             pnlBanChay.BackColor = Color.White;
             pnlBanChay.Location = new Point(16, 66);
             pnlBanChay.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
@@ -339,6 +345,15 @@ namespace LuminaApp.GUI.Views.TongQuan
             }
         }
 
+        // Đặt nhãn dưới ngay dưới nhãn trên theo chiều cao thật (tránh chồng chữ khi DPI/font lớn)
+        private static void XepDuoi(Label tren, Label duoi, int cach)
+        {
+            void Xep() => duoi.Top = tren.Bottom + cach;
+            tren.SizeChanged += (s, e) => Xep();
+            tren.LocationChanged += (s, e) => Xep();
+            Xep();
+        }
+
         private static Label Nhan(string text, float size, FontStyle style, Color mau, int x, int y, Color nen)
         {
             return new Label
@@ -410,7 +425,10 @@ namespace LuminaApp.GUI.Views.TongQuan
                 float rongCot = Math.Min(o * 0.6f, 46f);
                 int cotMax = 0;
                 for (int i = 1; i < _diem.Count; i++) if (_diem[i].GiaTri > _diem[cotMax].GiaTri) cotMax = i;
-                int buocNhan = (int)Math.Ceiling(_diem.Count / 12.0);
+                // Bước nhãn theo độ rộng chữ thật: nhãn nào rộng hơn ô thì bỏ cách để không đè nhau
+                float rongNhan = 0;
+                foreach (var d in _diem) rongNhan = Math.Max(rongNhan, g.MeasureString(d.Nhan, fontNho).Width);
+                int buocNhan = Math.Max(1, (int)Math.Ceiling((rongNhan + 10) / o));
 
                 for (int i = 0; i < _diem.Count; i++)
                 {

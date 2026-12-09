@@ -54,6 +54,8 @@ namespace LuminaApp.Common
             g.GridColor = Vien; g.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
             g.ColumnHeadersDefaultCellStyle.BackColor = Hong;
             g.ColumnHeadersDefaultCellStyle.ForeColor = Text;
+            g.ColumnHeadersDefaultCellStyle.SelectionBackColor = Hong;   // không đổi màu xanh khi ô thuộc cột được chọn
+            g.ColumnHeadersDefaultCellStyle.SelectionForeColor = Text;
             g.ColumnHeadersDefaultCellStyle.Font = new Font(Font, 9.5f, FontStyle.Bold);
             g.ColumnHeadersHeight = 36; g.RowTemplate.Height = 30;
             g.DefaultCellStyle.Font = new Font(Font, 9.5f);

@@ -36,9 +36,28 @@ namespace LuminaApp.GUI.Main
             Text = "Lumina - " + user.TenVaiTro;
             lblNguoiDung.Text = user.HoTen + "  ·  " + user.TenVaiTro;
 
+            // Logo: nới rộng thanh menu, đặt dòng mô tả ngay dưới tên (tránh chồng chữ khi DPI/font lớn)
+            pnlMenu.Width = 252;
+            pnlLogo.Height = 88;
+            lblLogoIcon.Top = 24;
+            lblLogoTen.Top = 20;
+            lblLogoMoTa.Top = lblLogoTen.Bottom;
+            lblLogoTen.SizeChanged += (s, e) => lblLogoMoTa.Top = lblLogoTen.Bottom;
+            foreach (Control c in flpMenu.Controls) c.Width = 224;
+
             // Kẻ đường viền mảnh giữa các khu vực (Designer không vẽ được đường kẻ)
             VeVien(pnlMenu, (g, p) => g.DrawLine(p, pnlMenu.Width - 1, 0, pnlMenu.Width - 1, pnlMenu.Height));
             VeVien(pnlChan, (g, p) => g.DrawLine(p, 12, 0, pnlChan.Width - 12, 0));
+            VeVien(pnlLogo, (g, p) => g.DrawLine(p, 16, pnlLogo.Height - 1, pnlLogo.Width - 16, pnlLogo.Height - 1));
+            // Chia nhóm rõ ràng: mỗi nhóm có đường kẻ ngăn cách phía trên (trừ nhóm đầu)
+            foreach (var nhom in new[] { lblNhomGiaoDich, lblNhomVanHanh })
+            {
+                nhom.Margin = new Padding(0, 14, 0, 2);
+                nhom.Height = 40;
+                var n = nhom;
+                VeVien(n, (g, p) => g.DrawLine(p, 0, 6, n.Width, 6));
+            }
+            lblNhomCuaHang.Margin = new Padding(0, 6, 0, 2);
             VeVien(pnlTop, (g, p) => g.DrawLine(p, 0, pnlTop.Height - 1, pnlTop.Width, pnlTop.Height - 1));
             VeVien(pnlTrangThai, (g, p) => g.DrawLine(p, 0, 0, pnlTrangThai.Width, 0));
             pnlTop.Resize += (s, e) => XepThanhTren();
@@ -46,7 +65,7 @@ namespace LuminaApp.GUI.Main
             XepThanhTren();
 
             GanMenu();
-            Load += (s, e) => MoChucNang(ChucNang.TongQuan);
+            Load += (s, e) => { MoChucNang(ChucNang.TongQuan); _ = KiemTraKetNoiAsync(services); };
         }
 
         private static void VeVien(Control c, Action<Graphics, Pen> ve)
@@ -85,9 +104,32 @@ namespace LuminaApp.GUI.Main
                 nut.Click += (s, e) => MoChucNang(cn);
             }
 
-            lblNhomCuaHang.Visible = mnuTongQuan.Visible || mnuSanPham.Visible || mnuKhachHang.Visible || mnuNhaCungCap.Visible;
-            lblNhomGiaoDich.Visible = mnuNhapKho.Visible || mnuBanHang.Visible || mnuDoiTra.Visible;
-            lblNhomVanHanh.Visible = mnuTonKho.Visible || mnuBaoCao.Visible || mnuNguoiDung.Visible;
+            // Lưu ý: không đọc nut.Visible ở đây (form chưa hiện nên luôn trả về false)
+            bool Co(params ChucNang[] ds) => ds.Any(PhienDangNhap.CoQuyen);
+            lblNhomCuaHang.Visible = Co(ChucNang.TongQuan, ChucNang.QuanLySanPham, ChucNang.KhachHang, ChucNang.NhaCungCap);
+            lblNhomGiaoDich.Visible = Co(ChucNang.NhapKho, ChucNang.BanHang, ChucNang.DoiTra);
+            lblNhomVanHanh.Visible = Co(ChucNang.TonKho, ChucNang.BaoCao, ChucNang.QuanLyTaiKhoan);
+        }
+
+        // Kiểm tra kết nối thật tới SQL Server và hiện kết quả ở thanh trạng thái
+        private async Task KiemTraKetNoiAsync(IServiceProvider services)
+        {
+            lblKetNoi.ForeColor = GiaoDien.Muted;
+            lblKetNoi.Text = "●  Đang kết nối cơ sở dữ liệu...";
+            try
+            {
+                var options = services.GetRequiredService<DbContextOptions<AppDbContext>>();
+                using var db = new AppDbContext(options);
+                bool ok = await db.Database.CanConnectAsync();
+                string ten = db.Database.GetDbConnection().Database;
+                lblKetNoi.ForeColor = ok ? GiaoDien.Xanh : GiaoDien.Do;
+                lblKetNoi.Text = ok ? "●  Đã kết nối SQL Server  •  CSDL " + ten : "●  Không kết nối được cơ sở dữ liệu";
+            }
+            catch
+            {
+                lblKetNoi.ForeColor = GiaoDien.Do;
+                lblKetNoi.Text = "●  Không kết nối được cơ sở dữ liệu";
+            }
         }
 
         private void btnDoiMatKhau_Click(object? sender, EventArgs e)

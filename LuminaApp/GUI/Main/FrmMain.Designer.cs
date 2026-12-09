@@ -167,7 +167,7 @@ namespace LuminaApp.GUI.Main
             //
             // mnuTongQuan
             //
-            mnuTongQuan.BieuTuongChu = "▦";
+            mnuTongQuan.BieuTuongChu = "tongquan";
             mnuTongQuan.Margin = new Padding(0, 0, 0, 2);
             mnuTongQuan.Name = "mnuTongQuan";
             mnuTongQuan.TabIndex = 1;
@@ -175,7 +175,7 @@ namespace LuminaApp.GUI.Main
             //
             // mnuSanPham
             //
-            mnuSanPham.BieuTuongChu = "◈";
+            mnuSanPham.BieuTuongChu = "sanpham";
             mnuSanPham.Margin = new Padding(0, 0, 0, 2);
             mnuSanPham.Name = "mnuSanPham";
             mnuSanPham.TabIndex = 2;
@@ -183,7 +183,7 @@ namespace LuminaApp.GUI.Main
             //
             // mnuKhachHang
             //
-            mnuKhachHang.BieuTuongChu = "☺";
+            mnuKhachHang.BieuTuongChu = "khachhang";
             mnuKhachHang.Margin = new Padding(0, 0, 0, 2);
             mnuKhachHang.Name = "mnuKhachHang";
             mnuKhachHang.TabIndex = 3;
@@ -191,7 +191,7 @@ namespace LuminaApp.GUI.Main
             //
             // mnuNhaCungCap
             //
-            mnuNhaCungCap.BieuTuongChu = "⌂";
+            mnuNhaCungCap.BieuTuongChu = "nhacungcap";
             mnuNhaCungCap.Margin = new Padding(0, 0, 0, 2);
             mnuNhaCungCap.Name = "mnuNhaCungCap";
             mnuNhaCungCap.TabIndex = 4;
@@ -211,7 +211,7 @@ namespace LuminaApp.GUI.Main
             //
             // mnuNhapKho
             //
-            mnuNhapKho.BieuTuongChu = "⇩";
+            mnuNhapKho.BieuTuongChu = "nhapkho";
             mnuNhapKho.Margin = new Padding(0, 0, 0, 2);
             mnuNhapKho.Name = "mnuNhapKho";
             mnuNhapKho.TabIndex = 6;
@@ -219,7 +219,7 @@ namespace LuminaApp.GUI.Main
             //
             // mnuBanHang
             //
-            mnuBanHang.BieuTuongChu = "▣";
+            mnuBanHang.BieuTuongChu = "banhang";
             mnuBanHang.Margin = new Padding(0, 0, 0, 2);
             mnuBanHang.Name = "mnuBanHang";
             mnuBanHang.TabIndex = 7;
@@ -227,7 +227,7 @@ namespace LuminaApp.GUI.Main
             //
             // mnuDoiTra
             //
-            mnuDoiTra.BieuTuongChu = "⇄";
+            mnuDoiTra.BieuTuongChu = "doitra";
             mnuDoiTra.Margin = new Padding(0, 0, 0, 2);
             mnuDoiTra.Name = "mnuDoiTra";
             mnuDoiTra.TabIndex = 8;
@@ -247,7 +247,7 @@ namespace LuminaApp.GUI.Main
             //
             // mnuTonKho
             //
-            mnuTonKho.BieuTuongChu = "▤";
+            mnuTonKho.BieuTuongChu = "tonkho";
             mnuTonKho.Margin = new Padding(0, 0, 0, 2);
             mnuTonKho.Name = "mnuTonKho";
             mnuTonKho.TabIndex = 10;
@@ -255,7 +255,7 @@ namespace LuminaApp.GUI.Main
             //
             // mnuBaoCao
             //
-            mnuBaoCao.BieuTuongChu = "▥";
+            mnuBaoCao.BieuTuongChu = "baocao";
             mnuBaoCao.Margin = new Padding(0, 0, 0, 2);
             mnuBaoCao.Name = "mnuBaoCao";
             mnuBaoCao.TabIndex = 11;
@@ -263,7 +263,7 @@ namespace LuminaApp.GUI.Main
             //
             // mnuNguoiDung
             //
-            mnuNguoiDung.BieuTuongChu = "☻";
+            mnuNguoiDung.BieuTuongChu = "nguoidung";
             mnuNguoiDung.Margin = new Padding(0, 0, 0, 2);
             mnuNguoiDung.Name = "mnuNguoiDung";
             mnuNguoiDung.TabIndex = 12;
@@ -281,7 +281,7 @@ namespace LuminaApp.GUI.Main
             //
             // btnDangXuat
             //
-            btnDangXuat.BieuTuongChu = "⎋";
+            btnDangXuat.BieuTuongChu = "dangxuat";
             btnDangXuat.Location = new Point(12, 10);
             btnDangXuat.Name = "btnDangXuat";
             btnDangXuat.TabIndex = 0;
