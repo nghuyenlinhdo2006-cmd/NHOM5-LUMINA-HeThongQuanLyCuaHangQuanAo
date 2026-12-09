@@ -3,6 +3,8 @@ using LuminaApp.Common;
 using LuminaApp.DAL;
 using LuminaApp.DAL.Repositories;
 using LuminaApp.GUI.Controls;
+using LuminaApp.GUI.Views.BanHang;
+using LuminaApp.GUI.Views.DonHang;
 using LuminaApp.GUI.Views.NguoiDung;
 using LuminaApp.GUI.Views.TongQuan;
 using Microsoft.EntityFrameworkCore;
@@ -20,12 +22,16 @@ namespace LuminaApp.GUI.Main
         // nên không cần sửa Program.cs.
         private readonly NguoiDungService _nguoiDungService;
         private readonly TongQuanService _tongQuanService;
+        private readonly BanHangService _banHangService;
+        private readonly DonHangService _donHangService;
 
         public FrmMain(IServiceProvider services)
         {
             var options = services.GetRequiredService<DbContextOptions<AppDbContext>>();
             _nguoiDungService = new NguoiDungService(new NguoiDungRepository(options));
             _tongQuanService = new TongQuanService(new TongQuanRepository(options));
+            _banHangService = new BanHangService(new BanHangRepository(options));
+            _donHangService = new DonHangService(new DonHangRepository(options));
 
             var user = PhienDangNhap.NguoiDung
                 ?? throw new InvalidOperationException("Chưa đăng nhập.");
@@ -92,6 +98,7 @@ namespace LuminaApp.GUI.Main
             _nutMenu[ChucNang.NhaCungCap] = mnuNhaCungCap;
             _nutMenu[ChucNang.NhapKho] = mnuNhapKho;
             _nutMenu[ChucNang.BanHang] = mnuBanHang;
+            _nutMenu[ChucNang.DonHang] = mnuDonHang;
             _nutMenu[ChucNang.DoiTra] = mnuDoiTra;
             _nutMenu[ChucNang.TonKho] = mnuTonKho;
             _nutMenu[ChucNang.BaoCao] = mnuBaoCao;
@@ -107,7 +114,7 @@ namespace LuminaApp.GUI.Main
             // Lưu ý: không đọc nut.Visible ở đây (form chưa hiện nên luôn trả về false)
             bool Co(params ChucNang[] ds) => ds.Any(PhienDangNhap.CoQuyen);
             lblNhomCuaHang.Visible = Co(ChucNang.TongQuan, ChucNang.QuanLySanPham, ChucNang.KhachHang, ChucNang.NhaCungCap);
-            lblNhomGiaoDich.Visible = Co(ChucNang.NhapKho, ChucNang.BanHang, ChucNang.DoiTra);
+            lblNhomGiaoDich.Visible = Co(ChucNang.NhapKho, ChucNang.BanHang, ChucNang.DonHang, ChucNang.DoiTra);
             lblNhomVanHanh.Visible = Co(ChucNang.TonKho, ChucNang.BaoCao, ChucNang.QuanLyTaiKhoan);
         }
 
@@ -192,6 +199,14 @@ namespace LuminaApp.GUI.Main
             {
                 case ChucNang.TongQuan:
                     HienThi(new UcTongQuan(_tongQuanService));
+                    break;
+
+                case ChucNang.DonHang:
+                    HienThi(new UcDonHang(_donHangService));
+                    break;
+
+                case ChucNang.BanHang:
+                    HienThi(new UcBanHang(_banHangService));
                     break;
 
                 case ChucNang.QuanLyTaiKhoan:

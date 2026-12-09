@@ -8,7 +8,7 @@ namespace LuminaApp.GUI.Controls
         public static readonly string[] CacKhoa =
         {
             "tongquan", "sanpham", "khachhang", "nhacungcap", "nhapkho",
-            "banhang", "doitra", "tonkho", "baocao", "nguoidung", "dangxuat"
+            "banhang", "donhang", "doitra", "tonkho", "baocao", "nguoidung", "dangxuat"
         };
 
         public static bool CoIcon(string khoa) => Array.IndexOf(CacKhoa, khoa) >= 0;
@@ -70,6 +70,11 @@ namespace LuminaApp.GUI.Controls
                     Duong(8, 7.5f, 8, 5.5f, 9.5f, 4, 14.5f, 4, 16, 5.5f, 16, 7.5f);
                     Duong(3, 13, 21, 13);
                     Duong(11, 13, 13, 13);
+                    break;
+                case "donhang": // bảng ghi chú (clipboard)
+                    Khung(5, 4.5f, 14, 17, 2.5f);
+                    Khung(9, 2, 6, 4, 1.2f);
+                    Duong(9, 11, 15, 11); Duong(9, 15, 15, 15);
                     break;
                 case "doitra": // hai mũi tên ngược chiều
                     Duong(4, 8, 20, 8); Duong(16, 4, 20, 8, 16, 12);

@@ -94,7 +94,7 @@ namespace LuminaApp.GUI.Controls
             using (var b = new SolidBrush(_hover ? HoverColor : NormalColor))
             {
                 e.Graphics.FillPath(b, path);
-                if (BorderColor != Color.Empty) { using var pen = new Pen(BorderColor); e.Graphics.DrawPath(pen, path); }
+                if (BorderColor != Color.Empty) { using var pen = new Pen(BorderColor, 1.2f) { Alignment = System.Drawing.Drawing2D.PenAlignment.Inset }; e.Graphics.DrawPath(pen, path); }
             }
             TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, Enabled ? ForeColor : Color.FromArgb(0xB5, 0xB5, 0xBD),
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);

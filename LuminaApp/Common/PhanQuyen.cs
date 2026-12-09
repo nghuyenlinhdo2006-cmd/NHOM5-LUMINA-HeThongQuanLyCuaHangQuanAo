@@ -22,6 +22,7 @@ namespace LuminaApp.Common
         NhapKho,
         TonKho,
         BanHang,
+        DonHang,
         DoiTra,
         KhachHang,
         BaoCao
@@ -56,6 +57,7 @@ namespace LuminaApp.Common
                 {
                     ChucNang.TongQuan,
                     ChucNang.BanHang,
+                    ChucNang.DonHang,
                     ChucNang.DoiTra,
                     ChucNang.KhachHang
                 },
@@ -100,6 +102,7 @@ namespace LuminaApp.Common
                 case ChucNang.NhapKho: return "Nhập kho";
                 case ChucNang.TonKho: return "Tồn kho";
                 case ChucNang.BanHang: return "Bán hàng";
+                case ChucNang.DonHang: return "Đơn hàng";
                 case ChucNang.DoiTra: return "Đổi trả";
                 case ChucNang.KhachHang: return "Khách hàng";
                 case ChucNang.BaoCao: return "Báo cáo / thống kê";
