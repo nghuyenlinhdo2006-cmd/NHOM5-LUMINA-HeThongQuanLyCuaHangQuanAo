@@ -35,6 +35,8 @@ namespace LuminaApp.GUI.Views.NguoiDung
         private readonly LinkLabel lnkDatLai = new LinkLabel();
         private readonly LinkLabel lnkXoa = new LinkLabel();
 
+        private static float _k = 1f;                       // hệ số DPI (các tọa độ tuyệt đối trong form nhập nhân theo hệ số này)
+        private static int K(int v) => (int)Math.Round(v * _k);
         private List<TaiKhoanDTO> _ds = new List<TaiKhoanDTO>();
         private TaiKhoanDTO? _chon;
         private bool _dangNap;
@@ -42,6 +44,7 @@ namespace LuminaApp.GUI.Views.NguoiDung
         public UcNguoiDung(NguoiDungService service)
         {
             _service = service;
+            _k = DeviceDpi / 96f;
             BackColor = GiaoDien.Nen;
             AutoScroll = true;
             AutoScrollMinSize = new Size(1060, 700);
@@ -118,7 +121,7 @@ namespace LuminaApp.GUI.Views.NguoiDung
         {
             var t = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = GiaoDien.Nen };
             t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            t.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 440));
+            t.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, LogicalToDeviceUnits(520)));
             t.Controls.Add(TaoDanhSach(), 0, 0);
             t.Controls.Add(TaoFormThongTin(), 1, 0);
             return t;
@@ -176,7 +179,6 @@ namespace LuminaApp.GUI.Views.NguoiDung
             DinhDangCombo(cboTrangThai, 300);
             cboTrangThai.Items.AddRange(new object[] { NguoiDungService.HoatDong, NguoiDungService.Khoa });
             cboTrangThai.SelectedIndex = 0;
-            ThemTruong(card, "Trạng thái", 244, cboTrangThai);
             ThemTruong(card, "Trạng thái", 244, Khung(cboTrangThai));
             // Mật khẩu: chỉ hiện khi thêm mới
             boMatKhau = TaoO(txtMatKhau, "Từ 6 ký tự");
@@ -186,7 +188,7 @@ namespace LuminaApp.GUI.Views.NguoiDung
             // Liên kết phụ khi đang chọn một tài khoản
             foreach (var (lnk, text, x) in new[] { (lnkDatLai, "Đặt lại mật khẩu", 16), (lnkXoa, "Xóa tài khoản", 150) })
             {
-                lnk.Text = text; lnk.AutoSize = true; lnk.Location = new Point(x, 316);
+                lnk.Text = text; lnk.AutoSize = true; lnk.Location = new Point(K(x), K(316));
                 lnk.BackColor = Color.White; lnk.LinkColor = GiaoDien.Chu; lnk.ActiveLinkColor = GiaoDien.ChuDam;
                 lnk.Font = new Font(GiaoDien.Font, 9f); lnk.LinkBehavior = LinkBehavior.HoverUnderline;
                 card.Controls.Add(lnk);
@@ -198,15 +200,18 @@ namespace LuminaApp.GUI.Views.NguoiDung
             btnThem.Font = new Font(GiaoDien.Font, 9.5f, FontStyle.Bold);
             KieuNutVien(btnCapNhat, "Cập nhật", 112, GiaoDien.Text);
             KieuNutVien(btnNgung, "Ngừng hoạt động", 160, GiaoDien.Chu);
-            btnThem.Anchor = btnCapNhat.Anchor = btnNgung.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            card.Controls.Add(btnThem); card.Controls.Add(btnCapNhat); card.Controls.Add(btnNgung);
+            // Hàng nút dán đáy thẻ, xếp tự động theo kích thước thật (không chồng / không bị cắt)
+            btnThem.Size = new Size(LogicalToDeviceUnits(112), LogicalToDeviceUnits(40));
+            btnCapNhat.Size = new Size(LogicalToDeviceUnits(112), LogicalToDeviceUnits(40));
+            btnNgung.Size = new Size(LogicalToDeviceUnits(160), LogicalToDeviceUnits(40));
+            btnThem.Margin = btnCapNhat.Margin = new Padding(0, 0, LogicalToDeviceUnits(8), 0);
+            btnNgung.Margin = new Padding(0);
+            var hangNut = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = LogicalToDeviceUnits(64), WrapContents = false, BackColor = Color.White, Padding = new Padding(LogicalToDeviceUnits(16), 0, 0, LogicalToDeviceUnits(14)) };
+            hangNut.Controls.Add(btnThem); hangNut.Controls.Add(btnCapNhat); hangNut.Controls.Add(btnNgung);
+            card.Controls.Add(hangNut);
             card.Resize += (s, e) =>
             {
-                foreach (Control c in card.Controls) if (c.Tag as string == "truong") c.Width = card.ClientSize.Width - 32;
-                int y = 384;
-                btnThem.Location = new Point(16, y);
-                btnCapNhat.Location = new Point(16 + 112 + 8, y);
-                btnNgung.Location = new Point(16 + 112 + 8 + 112 + 8, y);
+                foreach (Control c in card.Controls) if (c.Tag as string == "truong") c.Width = card.ClientSize.Width - K(32);
             };
 
             btnThem.Click += async (s, e) => await Chay(ThemMoi);
@@ -226,14 +231,14 @@ namespace LuminaApp.GUI.Views.NguoiDung
 
         private static void ThemTruong(Control card, Label lbl, int y, Control o)
         {
-            lbl.AutoSize = true; lbl.Location = new Point(16, y);
+            lbl.AutoSize = true; lbl.Location = new Point(K(16), K(y));
             lbl.Font = new Font(GiaoDien.Font, 9f, FontStyle.Bold); lbl.ForeColor = GiaoDien.Text; lbl.BackColor = Color.White;
-            o.Location = new Point(16, y + 22);
+            o.Location = new Point(K(16), K(y + 22));
             o.Tag = "truong";
             card.Controls.Add(lbl); card.Controls.Add(o);
         }
 
-private static void KieuNutVien(RoundedButton b, string text, int rong, Color chu)        {            b.Text = text; b.Size = new Size(rong, 40); b.Radius = 8;            b.NormalColor = Color.White; b.HoverColor = Color.FromArgb(0xFD, 0xF1, 0xF4);            b.BorderColor = GiaoDien.Vien; b.ForeColor = chu;            b.Font = new Font(GiaoDien.Font, 9.5f, FontStyle.Bold);        }
+private static void KieuNutVien(RoundedButton b, string text, int rong, Color chu)        {            b.Text = text; b.Size = new Size(rong, 40); b.Radius = 8;            b.NormalColor = Color.White; b.HoverColor = Color.FromArgb(0xFD, 0xF1, 0xF4);            b.BorderColor = GiaoDien.VienNut; b.ForeColor = chu;            b.Font = new Font(GiaoDien.Font, 9.5f, FontStyle.Bold);        }
 
         private static RoundedPanel TaoKhung()
         {
@@ -247,7 +252,7 @@ private static void KieuNutVien(RoundedButton b, string text, int rong, Color ch
         // Ô nhập bo góc (khung hồng nhạt, viền đậm khi đang gõ) bọc quanh một TextBox
         private static RoundedPanel TaoO(TextBox tb, string goiY)
         {
-            var o = new RoundedPanel { Size = new Size(328, 36), BackColor = Color.White, FillColor = Color.White, BorderColor = GiaoDien.Vien, Radius = 6 };
+            var o = new RoundedPanel { Size = new Size(K(328), K(36)), BackColor = Color.White, FillColor = Color.White, BorderColor = GiaoDien.Vien, Radius = 6 };
             DinhDangO(tb, o, 10, goiY);
             return o;
         }
@@ -270,7 +275,7 @@ private static void KieuNutVien(RoundedButton b, string text, int rong, Color ch
         // Khung bo góc có viền bao quanh ComboBox (giống ô nhập liệu)
         private static RoundedPanel Khung(ComboBox c)
         {
-            var o = new RoundedPanel { Size = new Size(328, 36), BackColor = Color.White, FillColor = Color.White, BorderColor = GiaoDien.Vien, Radius = 6 };
+            var o = new RoundedPanel { Size = new Size(K(328), K(36)), BackColor = Color.White, FillColor = Color.White, BorderColor = GiaoDien.Vien, Radius = 6 };
             c.Location = new Point(6, 0);
             c.Width = o.Width - 12;
             c.Top = (o.Height - c.Height) / 2;
@@ -310,14 +315,14 @@ private static void KieuNutVien(RoundedButton b, string text, int rong, Color ch
 
             if (e.ColumnIndex == 0 && chon)
             {
-                e.Paint(e.ClipBounds, DataGridViewPaintParts.All);
+                e.Paint(e.CellBounds, DataGridViewPaintParts.All);
                 using var b = new SolidBrush(GiaoDien.Chu);
                 e.Graphics!.FillRectangle(b, e.CellBounds.X, e.CellBounds.Y, 3, e.CellBounds.Height);
                 e.Handled = true;
             }
             else if (e.ColumnIndex == 3)
             {
-                e.PaintBackground(e.ClipBounds, chon);
+                e.PaintBackground(e.CellBounds, chon);
                 string text = Convert.ToString(e.FormattedValue) ?? "";
                 bool hoatDong = text == "Hoạt động";
                 Color nen = hoatDong ? Color.FromArgb(0xE6, 0xF2, 0xEA) : Color.FromArgb(0xF3, 0xF1, 0xF2);
@@ -325,12 +330,15 @@ private static void KieuNutVien(RoundedButton b, string text, int rong, Color ch
                 using var f = new Font(GiaoDien.Font, 8.5f);
                 Size sz = TextRenderer.MeasureText(text, f);
                 var chip = new Rectangle(e.CellBounds.X + 8, e.CellBounds.Y + (e.CellBounds.Height - 26) / 2, sz.Width + 24, 26);
-                e.Graphics!.SmoothingMode = SmoothingMode.AntiAlias;
+                var smCu = e.Graphics!.SmoothingMode;   // trả lại sau khi vẽ để không ảnh hưởng ô khác
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
                 using (var path = Gfx.RoundRect(chip, 13))
                 using (var b = new SolidBrush(nen))
                     e.Graphics.FillPath(b, path);
                 TextRenderer.DrawText(e.Graphics, text, f, chip, chu,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+                e.Graphics.SmoothingMode = smCu;
+                using (var pb = new Pen(GiaoDien.Vien)) e.Graphics.DrawLine(pb, e.CellBounds.Left, e.CellBounds.Bottom - 1, e.CellBounds.Right, e.CellBounds.Bottom - 1);
                 e.Handled = true;
             }
         }

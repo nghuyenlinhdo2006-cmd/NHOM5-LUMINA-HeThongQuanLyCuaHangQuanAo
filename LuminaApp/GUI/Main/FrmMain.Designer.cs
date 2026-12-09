@@ -34,6 +34,7 @@ namespace LuminaApp.GUI.Main
             lblNhomGiaoDich = new Label();
             mnuNhapKho = new MucMenu();
             mnuBanHang = new MucMenu();
+            mnuDonHang = new MucMenu();
             mnuDoiTra = new MucMenu();
             lblNhomVanHanh = new Label();
             mnuTonKho = new MucMenu();
@@ -139,6 +140,7 @@ namespace LuminaApp.GUI.Main
             flpMenu.Controls.Add(lblNhomGiaoDich);
             flpMenu.Controls.Add(mnuNhapKho);
             flpMenu.Controls.Add(mnuBanHang);
+            flpMenu.Controls.Add(mnuDonHang);
             flpMenu.Controls.Add(mnuDoiTra);
             flpMenu.Controls.Add(lblNhomVanHanh);
             flpMenu.Controls.Add(mnuTonKho);
@@ -224,6 +226,14 @@ namespace LuminaApp.GUI.Main
             mnuBanHang.Name = "mnuBanHang";
             mnuBanHang.TabIndex = 7;
             mnuBanHang.Text = "Bán hàng";
+            //
+            // mnuDonHang
+            //
+            mnuDonHang.BieuTuongChu = "donhang";
+            mnuDonHang.Margin = new Padding(0, 0, 0, 2);
+            mnuDonHang.Name = "mnuDonHang";
+            mnuDonHang.TabIndex = 20;
+            mnuDonHang.Text = "Đơn hàng";
             //
             // mnuDoiTra
             //
@@ -408,6 +418,7 @@ namespace LuminaApp.GUI.Main
         private MucMenu mnuNhapKho;
         private MucMenu mnuBanHang;
         private MucMenu mnuDoiTra;
+        private MucMenu mnuDonHang;
         private Label lblNhomVanHanh;
         private MucMenu mnuTonKho;
         private MucMenu mnuBaoCao;

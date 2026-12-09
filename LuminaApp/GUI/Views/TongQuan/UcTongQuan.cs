@@ -36,7 +36,7 @@ namespace LuminaApp.GUI.Views.TongQuan
             _service = service;
             BackColor = GiaoDien.Nen;
             // Chiều cao tối thiểu đủ cho cả bảng "Đơn hàng gần đây"; thiếu chỗ thì trang cuộn được
-            AutoScrollMinSize = new Size(LogicalToDeviceUnits(1000), LogicalToDeviceUnits(800));
+            AutoScrollMinSize = new Size(LogicalToDeviceUnits(900), LogicalToDeviceUnits(880));
             AutoScrollMinSize = new Size(1000, 720);
 
             var goc = new TableLayoutPanel
@@ -52,7 +52,7 @@ namespace LuminaApp.GUI.Views.TongQuan
             goc.Controls.Add(TaoHangThe(), 0, 1);
             goc.Controls.Add(TaoHangGiua(), 0, 2);
             goc.Controls.Add(TaoDonGanDay(), 0, 3);
-            goc.MinimumSize = new Size(LogicalToDeviceUnits(1000), LogicalToDeviceUnits(800));   // đủ chỗ cho mọi khối; thiếu thì trang cuộn
+            goc.MinimumSize = new Size(LogicalToDeviceUnits(900), LogicalToDeviceUnits(880));   // đủ chỗ cho mọi khối; thiếu thì trang cuộn
             Controls.Add(goc);
 
             Load += async (s, e) => await TaiDuLieuAsync();
@@ -152,13 +152,15 @@ namespace LuminaApp.GUI.Views.TongQuan
             XepDuoi(lblBieuDoTieuDe, lblDonVi, 1);
             var lblChuThich = Nhan("● Doanh thu", 8.5f, FontStyle.Regular, GiaoDien.Chu, 0, 14, Color.White);
             trai.Controls.Add(lblBieuDoTieuDe); trai.Controls.Add(lblDonVi); trai.Controls.Add(lblChuThich);
-            bieuDo.Location = new Point(12, 62);
-            bieuDo.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            trai.Controls.Add(bieuDo);
+            // Biểu đồ nằm trong khung Dock.Fill có đệm: luôn lấp đầy thẻ, không phụ thuộc xử lý Resize
+            var khungBieuDo = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(LogicalToDeviceUnits(12), LogicalToDeviceUnits(54), LogicalToDeviceUnits(12), LogicalToDeviceUnits(8)) };
+            bieuDo.Dock = DockStyle.Fill;
+            khungBieuDo.Controls.Add(bieuDo);
+            trai.Controls.Add(khungBieuDo);
+            lblBieuDoTieuDe.BringToFront(); lblDonVi.BringToFront(); lblChuThich.BringToFront();   // nhãn nằm trên khung biểu đồ
             trai.Resize += (s, e) =>
             {
                 lblChuThich.Location = new Point(trai.Width - lblChuThich.Width - 16, 14);
-                bieuDo.Size = new Size(trai.Width - 24, trai.Height - 70);
             };
 
             RoundedPanel phai = TaoKhung();
@@ -196,6 +198,9 @@ namespace LuminaApp.GUI.Views.TongQuan
             gridDon.RowTemplate.Height = 40;
             gridDon.ColumnHeadersHeight = 38;
             gridDon.AllowUserToResizeRows = false;
+            gridDon.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
+            gridDon.ColumnHeadersDefaultCellStyle.Padding = new Padding(8, 0, 4, 0);
+            gridDon.DefaultCellStyle.Padding = new Padding(8, 0, 4, 0);
             gridDon.DefaultCellStyle.SelectionBackColor = Color.White;
             gridDon.DefaultCellStyle.SelectionForeColor = GiaoDien.Text;
             gridDon.Columns.Add("MaDon", "Mã đơn");
@@ -214,7 +219,7 @@ namespace LuminaApp.GUI.Views.TongQuan
         private void GridDon_CellPainting(object? sender, DataGridViewCellPaintingEventArgs e)
         {
             if (e.RowIndex < 0 || e.ColumnIndex != 4) return;
-            e.PaintBackground(e.ClipBounds, false);
+            e.PaintBackground(e.CellBounds, false);
 
             string text = Convert.ToString(e.FormattedValue) ?? "";
             (Color nen, Color chu) = MauTrangThai(text);
@@ -222,12 +227,15 @@ namespace LuminaApp.GUI.Views.TongQuan
             Size sz = TextRenderer.MeasureText(text, f);
             var chip = new Rectangle(e.CellBounds.X + 8, e.CellBounds.Y + (e.CellBounds.Height - 24) / 2, sz.Width + 22, 24);
 
-            e.Graphics!.SmoothingMode = SmoothingMode.AntiAlias;
+            var smCu = e.Graphics!.SmoothingMode;   // trả lại sau khi vẽ để không ảnh hưởng ô khác
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
             using (var path = Gfx.RoundRect(chip, 12))
             using (var b = new SolidBrush(nen))
                 e.Graphics.FillPath(b, path);
             TextRenderer.DrawText(e.Graphics, text, f, chip, chu,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            e.Graphics.SmoothingMode = smCu;
+            using (var pb = new Pen(GiaoDien.Vien)) e.Graphics.DrawLine(pb, e.CellBounds.Left, e.CellBounds.Bottom - 1, e.CellBounds.Right, e.CellBounds.Bottom - 1);
             f.Dispose();
             e.Handled = true;
         }

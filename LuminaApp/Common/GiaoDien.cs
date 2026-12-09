@@ -9,6 +9,7 @@ namespace LuminaApp.Common
         public static readonly Color Text = Color.FromArgb(0x2B, 0x2B, 0x33);
         public static readonly Color Muted = Color.FromArgb(0x7A, 0x7A, 0x85);
         public static readonly Color Vien = Color.FromArgb(0xF3, 0xDC, 0xE3);
+        public static readonly Color VienNut = Color.FromArgb(0xE2, 0xBF, 0xCC);   // viền nút phụ (đậm hơn Vien để thấy rõ)
         public static readonly Color Nen = Color.FromArgb(0xFD, 0xF6, 0xF8);
         public static readonly Color Xanh = Color.FromArgb(0x3C, 0x8C, 0x5A);
         public static readonly Color Do = Color.FromArgb(0xC8, 0x37, 0x37);
@@ -54,6 +55,7 @@ namespace LuminaApp.Common
             g.GridColor = Vien; g.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
             g.ColumnHeadersDefaultCellStyle.BackColor = Hong;
             g.ColumnHeadersDefaultCellStyle.ForeColor = Text;
+            g.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.False;   // tiêu đề cột không xuống dòng
             g.ColumnHeadersDefaultCellStyle.SelectionBackColor = Hong;   // không đổi màu xanh khi ô thuộc cột được chọn
             g.ColumnHeadersDefaultCellStyle.SelectionForeColor = Text;
             g.ColumnHeadersDefaultCellStyle.Font = new Font(Font, 9.5f, FontStyle.Bold);
