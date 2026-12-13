@@ -1,3 +1,4 @@
+using System;
 ﻿
 using System.Collections.Generic;
 using System.Linq;
@@ -25,6 +26,23 @@ namespace LuminaApp.DAL.Repositories
             {
                 return await context.Set<TblNhaCungCap>()
                     .ToListAsync();
+            }
+        }
+
+        // Mã sẽ được cấp cho nhà cung cấp tiếp theo (cột IDENTITY không dùng lại mã đã xóa/bỏ qua)
+        public async Task<int> LayMaTiepTheoAsync()
+        {
+            using (AppDbContext context = _contextFactory.CreateDbContext())
+            {
+                var cn = context.Database.GetDbConnection();
+                await cn.OpenAsync();
+                try
+                {
+                    using var cmd = cn.CreateCommand();
+                    cmd.CommandText = "SELECT CAST(IDENT_CURRENT('dbo.tblNhaCungCap') + IDENT_INCR('dbo.tblNhaCungCap') AS int)";
+                    return Convert.ToInt32(await cmd.ExecuteScalarAsync());
+                }
+                finally { await cn.CloseAsync(); }
             }
         }
 

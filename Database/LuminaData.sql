@@ -51,21 +51,21 @@ BEGIN TRY
         INSERT INTO tblTaiKhoan
             (MaVaiTro, TenDangNhap, MatKhau, HoTen, Email, SDT, TrangThai)
         SELECT MaVaiTro, 'admin', N'CHUA_THIET_LAP_DANG_NHAP',
-               N'Quản trị viên mẫu', 'admin@lumina.local', '0900000001', N'Đang hoạt động'
+               N'Ngân', 'admin@lumina.local', '0900000001', N'Đang hoạt động'
         FROM tblVaiTro WHERE TenVaiTro = N'Admin';
 
     IF NOT EXISTS (SELECT 1 FROM tblTaiKhoan WHERE TenDangNhap = 'kho01')
         INSERT INTO tblTaiKhoan
             (MaVaiTro, TenDangNhap, MatKhau, HoTen, Email, SDT, TrangThai)
         SELECT MaVaiTro, 'kho01', N'CHUA_THIET_LAP_DANG_NHAP',
-               N'Nhân viên kho mẫu', 'kho01@lumina.local', '0900000002', N'Đang hoạt động'
+               N'Vân', 'kho01@lumina.local', '0900000002', N'Đang hoạt động'
         FROM tblVaiTro WHERE TenVaiTro = N'Nhân viên kho';
 
     IF NOT EXISTS (SELECT 1 FROM tblTaiKhoan WHERE TenDangNhap = 'banhang01')
         INSERT INTO tblTaiKhoan
             (MaVaiTro, TenDangNhap, MatKhau, HoTen, Email, SDT, TrangThai)
         SELECT MaVaiTro, 'banhang01', N'CHUA_THIET_LAP_DANG_NHAP',
-               N'Nhân viên bán hàng mẫu', 'banhang01@lumina.local', '0900000003', N'Đang hoạt động'
+               N'Thu', 'banhang01@lumina.local', '0900000003', N'Đang hoạt động'
         FROM tblVaiTro WHERE TenVaiTro = N'Nhân viên bán hàng';
 
     IF NOT EXISTS (SELECT 1 FROM tblTaiKhoan WHERE TenDangNhap = 'ketoan01')

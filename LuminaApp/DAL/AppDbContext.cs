@@ -240,6 +240,9 @@ public partial class AppDbContext : DbContext
         {
             entity.HasKey(e => e.MaThuongHieu).HasName("PK__tblThuon__A3733E2C10734D65");
 
+            entity.HasOne(d => d.MaNhaCungCapNavigation).WithMany().HasForeignKey(d => d.MaNhaCungCap)
+                .OnDelete(DeleteBehavior.ClientSetNull).HasConstraintName("FK_ThuongHieu_NhaCungCap");
+
             entity.Property(e => e.TrangThai).HasDefaultValue("HoatDong");
         });
 

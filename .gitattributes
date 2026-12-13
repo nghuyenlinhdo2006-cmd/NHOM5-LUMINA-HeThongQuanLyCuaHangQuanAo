@@ -1,0 +1,6 @@
+# Cac file SQL du lieu/backup lon khong tinh vao thong ke ngon ngu cua GitHub (du an chinh la C#)
+Database/LuminaData.sql linguist-vendored
+Database/LuminaDB.sql linguist-vendored
+Database/LuminaDB_Full_Backup.sql linguist-vendored
+Database/LuminaSchema.sql linguist-vendored
+Database/Patch_*.sql linguist-vendored

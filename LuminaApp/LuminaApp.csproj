@@ -9,6 +9,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="NHOM5-LUMINA-HeThongQuanLyCuaHangQuanAo/**" />
+    <EmbeddedResource Remove="NHOM5-LUMINA-HeThongQuanLyCuaHangQuanAo/**" />
+    <None Remove="NHOM5-LUMINA-HeThongQuanLyCuaHangQuanAo/**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.0">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
