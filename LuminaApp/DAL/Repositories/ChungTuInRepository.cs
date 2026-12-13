@@ -1,4 +1,5 @@
 using System.Globalization;
+using LuminaApp.DAL.Entities;
 using LuminaApp.DTO;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,141 +9,314 @@ namespace LuminaApp.DAL.Repositories
     public class ChungTuInRepository
     {
         private static readonly CultureInfo Vi = new CultureInfo("vi-VN");
-        private static string Tien(decimal v) => v.ToString("N0", Vi) + " ₫";
+
         private readonly DbContextOptions<AppDbContext> _options;
-        public ChungTuInRepository(DbContextOptions<AppDbContext> options) { _options = options; }
 
-        private static string BienThe(Entities.TblBienThe b) =>
-            b.MaSanPhamNavigation.TenSanPham + " (" + b.MaMauSacNavigation.TenMauSac + "/" + b.MaKichCoNavigation.TenKichCo + ")";
+        public ChungTuInRepository(DbContextOptions<AppDbContext> options)
+        {
+            _options = options;
+        }
 
+        // Định dạng số tiền kiểu Việt Nam, ví dụ "1.250.000 ₫".
+        private static string Tien(decimal soTien)
+        {
+            return soTien.ToString("N0", Vi) + " ₫";
+        }
+
+        // Tên hiển thị của biến thể: "Tên sản phẩm (Màu/Cỡ)".
+        private static string BienThe(TblBienThe bienThe)
+        {
+            return bienThe.MaSanPhamNavigation.TenSanPham + " (" + bienThe.MaMauSacNavigation.TenMauSac + "/" + bienThe.MaKichCoNavigation.TenKichCo + ")";
+        }
+
+        // Dữ liệu in hóa đơn bán hàng, kèm ghi chú các lần đổi hàng (nếu có).
+        // Ném lỗi nếu không tìm thấy hóa đơn.
         public async Task<ChungTuInDTO> HoaDonAsync(int maHoaDon)
         {
-            using var db = new AppDbContext(_options);
-            var h = await db.TblHoaDons.AsNoTracking().Include(x => x.MaKhachHangNavigation).Include(x => x.MaTaiKhoanNavigation)
-                .FirstOrDefaultAsync(x => x.MaHoaDon == maHoaDon) ?? throw new InvalidOperationException("Không tìm thấy hóa đơn.");
-            var ct = await db.TblChiTietBans.AsNoTracking().Where(c => c.MaHoaDon == maHoaDon)
-                .Include(c => c.MaBienTheNavigation).ThenInclude(b => b.MaSanPhamNavigation)
-                .Include(c => c.MaBienTheNavigation).ThenInclude(b => b.MaMauSacNavigation)
-                .Include(c => c.MaBienTheNavigation).ThenInclude(b => b.MaKichCoNavigation).ToListAsync();
-
-            string tt = h.TrangThai == "DaHoanTat" ? "Hoàn thành" : h.TrangThai == "DaHuy" ? "Đã hủy" : "Chờ xác nhận";
-            var d = new ChungTuInDTO
+            using (AppDbContext db = new AppDbContext(_options))
             {
-                TieuDe = "HÓA ĐƠN BÁN HÀNG", MaChungTu = "DH-" + h.MaHoaDon.ToString("D4"),
-                Cot = new[] { "STT", "Sản phẩm (màu/cỡ)", "SL", "Đơn giá", "Thành tiền" },
-                TyLeCot = new[] { 0.07f, 0.45f, 0.08f, 0.19f, 0.21f },
-                CanPhai = new[] { false, false, true, true, true },
-                GhiChu = h.GhiChu
-            };
-            d.ThongTin.Add(("Mã hóa đơn", d.MaChungTu));
-            d.ThongTin.Add(("Ngày lập", h.NgayLap.ToString("dd/MM/yyyy HH:mm")));
-            d.ThongTin.Add(("Khách hàng", h.MaKhachHangNavigation?.TenKhachHang ?? "Khách lẻ"));
-            d.ThongTin.Add(("Nhân viên bán", h.MaTaiKhoanNavigation.HoTen));
-            d.ThongTin.Add(("Trạng thái", tt));
-            int i = 0; decimal tam = 0;
-            foreach (var c in ct)
-            {
-                decimal tt1 = c.SoLuong * c.DonGiaBan; tam += tt1;
-                d.Dong.Add(new[] { (++i).ToString(), BienThe(c.MaBienTheNavigation), c.SoLuong.ToString(), Tien(c.DonGiaBan), Tien(tt1) });
-            }
-            d.Tong.Add(("Tạm tính", Tien(tam), false));
-            if (h.GiamGia > 0) d.Tong.Add(("Giảm giá", "-" + Tien(h.GiamGia), false));
-            d.Tong.Add(("TỔNG THANH TOÁN", Tien(h.TongTien), true));
-
-            // hóa đơn gốc đã đổi hàng: ghi rõ đã đổi sản phẩm nào lấy sản phẩm nào
-            var phieuDoi = await db.TblPhieuDoiTras.AsNoTracking().Where(p => p.MaHoaDon == maHoaDon && p.TrangThai == "DaHoanTat").OrderBy(p => p.NgayDoiTra)
-                .Include(p => p.TblChiTietDoiTras).ThenInclude(c => c.MaBienTheTraNavigation).ThenInclude(b => b.MaSanPhamNavigation)
-                .Include(p => p.TblChiTietDoiTras).ThenInclude(c => c.MaBienTheTraNavigation).ThenInclude(b => b.MaMauSacNavigation)
-                .Include(p => p.TblChiTietDoiTras).ThenInclude(c => c.MaBienTheTraNavigation).ThenInclude(b => b.MaKichCoNavigation)
-                .Include(p => p.TblChiTietDoiTras).ThenInclude(c => c.MaBienTheDoiNavigation).ThenInclude(b => b!.MaSanPhamNavigation)
-                .Include(p => p.TblChiTietDoiTras).ThenInclude(c => c.MaBienTheDoiNavigation).ThenInclude(b => b!.MaMauSacNavigation)
-                .Include(p => p.TblChiTietDoiTras).ThenInclude(c => c.MaBienTheDoiNavigation).ThenInclude(b => b!.MaKichCoNavigation).ToListAsync();
-            foreach (var p in phieuDoi)
-            {
-                string ma = "PD-" + p.MaPhieuDoiTra.ToString("D4");
-                d.GhiChuDoiHang.Add("Đã đổi hàng (" + ma + ", " + p.NgayDoiTra.ToString("dd/MM/yyyy") + "):");
-                foreach (var c in p.TblChiTietDoiTras)
+                TblHoaDon? hoaDon = await db.TblHoaDons.AsNoTracking()
+                    .Include(hd => hd.MaKhachHangNavigation)
+                    .Include(hd => hd.MaTaiKhoanNavigation)
+                    .FirstOrDefaultAsync(hd => hd.MaHoaDon == maHoaDon);
+                if (hoaDon == null)
                 {
-                    string cu = c.SoLuongTra + " x " + BienThe(c.MaBienTheTraNavigation);
-                    string moi = c.MaBienTheDoiNavigation == null ? "(không có)" : c.SoLuongDoi + " x " + BienThe(c.MaBienTheDoiNavigation);
-                    d.GhiChuDoiHang.Add("Đổi " + cu + "  →  lấy " + moi);
+                    throw new InvalidOperationException("Không tìm thấy hóa đơn.");
                 }
-                if (p.TongTienHoan != 0) d.GhiChuDoiHang.Add(p.TongTienHoan > 0 ? "Hoàn lại khách: " + Tien(p.TongTienHoan) : "Khách trả thêm: " + Tien(-p.TongTienHoan));
+
+                List<TblChiTietBan> danhSachChiTiet = await db.TblChiTietBans.AsNoTracking()
+                    .Where(ct => ct.MaHoaDon == maHoaDon)
+                    .Include(ct => ct.MaBienTheNavigation).ThenInclude(bt => bt.MaSanPhamNavigation)
+                    .Include(ct => ct.MaBienTheNavigation).ThenInclude(bt => bt.MaMauSacNavigation)
+                    .Include(ct => ct.MaBienTheNavigation).ThenInclude(bt => bt.MaKichCoNavigation)
+                    .ToListAsync();
+
+                string trangThai;
+                if (hoaDon.TrangThai == "DaHoanTat")
+                {
+                    trangThai = "Hoàn thành";
+                }
+                else if (hoaDon.TrangThai == "DaHuy")
+                {
+                    trangThai = "Đã hủy";
+                }
+                else
+                {
+                    trangThai = "Chờ xác nhận";
+                }
+
+                string tenKhachHang = "Khách lẻ";
+                if (hoaDon.MaKhachHangNavigation != null)
+                {
+                    tenKhachHang = hoaDon.MaKhachHangNavigation.TenKhachHang;
+                }
+
+                ChungTuInDTO chungTu = new ChungTuInDTO
+                {
+                    TieuDe = "HÓA ĐƠN BÁN HÀNG",
+                    MaChungTu = "DH-" + hoaDon.MaHoaDon.ToString("D4"),
+                    Cot = new string[] { "STT", "Sản phẩm (màu/cỡ)", "SL", "Đơn giá", "Thành tiền" },
+                    TyLeCot = new float[] { 0.07f, 0.45f, 0.08f, 0.19f, 0.21f },
+                    CanPhai = new bool[] { false, false, true, true, true },
+                    GhiChu = hoaDon.GhiChu
+                };
+                chungTu.ThongTin.Add(("Mã hóa đơn", chungTu.MaChungTu));
+                chungTu.ThongTin.Add(("Ngày lập", hoaDon.NgayLap.ToString("dd/MM/yyyy HH:mm")));
+                chungTu.ThongTin.Add(("Khách hàng", tenKhachHang));
+                chungTu.ThongTin.Add(("Nhân viên bán", hoaDon.MaTaiKhoanNavigation.HoTen));
+                chungTu.ThongTin.Add(("Trạng thái", trangThai));
+
+                // Các dòng sản phẩm và tạm tính
+                int soThuTu = 0;
+                decimal tamTinh = 0;
+                foreach (TblChiTietBan chiTiet in danhSachChiTiet)
+                {
+                    decimal thanhTien = chiTiet.SoLuong * chiTiet.DonGiaBan;
+                    tamTinh += thanhTien;
+                    soThuTu++;
+                    chungTu.Dong.Add(new string[]
+                    {
+                        soThuTu.ToString(),
+                        BienThe(chiTiet.MaBienTheNavigation),
+                        chiTiet.SoLuong.ToString(),
+                        Tien(chiTiet.DonGiaBan),
+                        Tien(thanhTien)
+                    });
+                }
+                chungTu.Tong.Add(("Tạm tính", Tien(tamTinh), false));
+                if (hoaDon.GiamGia > 0)
+                {
+                    chungTu.Tong.Add(("Giảm giá", "-" + Tien(hoaDon.GiamGia), false));
+                }
+                chungTu.Tong.Add(("TỔNG THANH TOÁN", Tien(hoaDon.TongTien), true));
+
+                // Hóa đơn gốc đã đổi hàng: ghi rõ đã đổi sản phẩm nào lấy sản phẩm nào
+                List<TblPhieuDoiTra> danhSachPhieuDoi = await db.TblPhieuDoiTras.AsNoTracking()
+                    .Where(p => p.MaHoaDon == maHoaDon && p.TrangThai == "DaHoanTat")
+                    .OrderBy(p => p.NgayDoiTra)
+                    .Include(p => p.TblChiTietDoiTras).ThenInclude(ct => ct.MaBienTheTraNavigation).ThenInclude(bt => bt.MaSanPhamNavigation)
+                    .Include(p => p.TblChiTietDoiTras).ThenInclude(ct => ct.MaBienTheTraNavigation).ThenInclude(bt => bt.MaMauSacNavigation)
+                    .Include(p => p.TblChiTietDoiTras).ThenInclude(ct => ct.MaBienTheTraNavigation).ThenInclude(bt => bt.MaKichCoNavigation)
+                    .Include(p => p.TblChiTietDoiTras).ThenInclude(ct => ct.MaBienTheDoiNavigation).ThenInclude(bt => bt!.MaSanPhamNavigation)
+                    .Include(p => p.TblChiTietDoiTras).ThenInclude(ct => ct.MaBienTheDoiNavigation).ThenInclude(bt => bt!.MaMauSacNavigation)
+                    .Include(p => p.TblChiTietDoiTras).ThenInclude(ct => ct.MaBienTheDoiNavigation).ThenInclude(bt => bt!.MaKichCoNavigation)
+                    .ToListAsync();
+
+                foreach (TblPhieuDoiTra phieuDoi in danhSachPhieuDoi)
+                {
+                    string maPhieuDoi = "PD-" + phieuDoi.MaPhieuDoiTra.ToString("D4");
+                    chungTu.GhiChuDoiHang.Add("Đã đổi hàng (" + maPhieuDoi + ", " + phieuDoi.NgayDoiTra.ToString("dd/MM/yyyy") + "):");
+
+                    foreach (TblChiTietDoiTra chiTietDoi in phieuDoi.TblChiTietDoiTras)
+                    {
+                        string hangCu = chiTietDoi.SoLuongTra + " x " + BienThe(chiTietDoi.MaBienTheTraNavigation);
+                        string hangMoi = "(không có)";
+                        if (chiTietDoi.MaBienTheDoiNavigation != null)
+                        {
+                            hangMoi = chiTietDoi.SoLuongDoi + " x " + BienThe(chiTietDoi.MaBienTheDoiNavigation);
+                        }
+                        chungTu.GhiChuDoiHang.Add("Đổi " + hangCu + "  →  lấy " + hangMoi);
+                    }
+
+                    if (phieuDoi.TongTienHoan != 0)
+                    {
+                        if (phieuDoi.TongTienHoan > 0)
+                        {
+                            chungTu.GhiChuDoiHang.Add("Hoàn lại khách: " + Tien(phieuDoi.TongTienHoan));
+                        }
+                        else
+                        {
+                            chungTu.GhiChuDoiHang.Add("Khách trả thêm: " + Tien(-phieuDoi.TongTienHoan));
+                        }
+                    }
+                }
+
+                return chungTu;
             }
-            return d;
         }
 
+        // Dữ liệu in phiếu nhập kho. Ném lỗi nếu không tìm thấy phiếu.
         public async Task<ChungTuInDTO> PhieuNhapAsync(int maPhieu)
         {
-            using var db = new AppDbContext(_options);
-            var p = await db.TblPhieuNhaps.AsNoTracking().Include(x => x.MaNhaCungCapNavigation).Include(x => x.MaTaiKhoanNavigation)
-                .FirstOrDefaultAsync(x => x.MaPhieuNhap == maPhieu) ?? throw new InvalidOperationException("Không tìm thấy phiếu nhập.");
-            var ct = await db.TblChiTietPhieuNhaps.AsNoTracking().Where(c => c.MaPhieuNhap == maPhieu)
-                .Include(c => c.MaBienTheNavigation).ThenInclude(b => b.MaSanPhamNavigation)
-                .Include(c => c.MaBienTheNavigation).ThenInclude(b => b.MaMauSacNavigation)
-                .Include(c => c.MaBienTheNavigation).ThenInclude(b => b.MaKichCoNavigation).ToListAsync();
+            using (AppDbContext db = new AppDbContext(_options))
+            {
+                TblPhieuNhap? phieu = await db.TblPhieuNhaps.AsNoTracking()
+                    .Include(p => p.MaNhaCungCapNavigation)
+                    .Include(p => p.MaTaiKhoanNavigation)
+                    .FirstOrDefaultAsync(p => p.MaPhieuNhap == maPhieu);
+                if (phieu == null)
+                {
+                    throw new InvalidOperationException("Không tìm thấy phiếu nhập.");
+                }
 
-            var d = new ChungTuInDTO
-            {
-                TieuDe = "PHIẾU NHẬP KHO", MaChungTu = "PN-" + p.MaPhieuNhap.ToString("D4"),
-                Cot = new[] { "STT", "Sản phẩm (màu/cỡ)", "SL nhập", "Đơn giá nhập", "Thành tiền" },
-                TyLeCot = new[] { 0.07f, 0.42f, 0.10f, 0.20f, 0.21f },
-                CanPhai = new[] { false, false, true, true, true },
-                GhiChu = p.GhiChu
-            };
-            d.ThongTin.Add(("Mã phiếu", d.MaChungTu));
-            d.ThongTin.Add(("Ngày nhập", p.NgayNhap.ToString("dd/MM/yyyy")));
-            d.ThongTin.Add(("Nhà cung cấp", p.MaNhaCungCapNavigation.TenNhaCungCap));
-            d.ThongTin.Add(("Nhân viên lập", p.MaTaiKhoanNavigation.HoTen));
-            d.ThongTin.Add(("Trạng thái", p.TrangThai == "DaNhapKho" ? "Hoàn thành (đã nhập kho)" : "Chờ xác nhận"));
-            int i = 0; int tongSl = 0;
-            foreach (var c in ct)
-            {
-                tongSl += c.SoLuongNhap;
-                d.Dong.Add(new[] { (++i).ToString(), BienThe(c.MaBienTheNavigation), c.SoLuongNhap.ToString(), Tien(c.DonGiaNhap), Tien(c.SoLuongNhap * c.DonGiaNhap) });
+                List<TblChiTietPhieuNhap> danhSachChiTiet = await db.TblChiTietPhieuNhaps.AsNoTracking()
+                    .Where(ct => ct.MaPhieuNhap == maPhieu)
+                    .Include(ct => ct.MaBienTheNavigation).ThenInclude(bt => bt.MaSanPhamNavigation)
+                    .Include(ct => ct.MaBienTheNavigation).ThenInclude(bt => bt.MaMauSacNavigation)
+                    .Include(ct => ct.MaBienTheNavigation).ThenInclude(bt => bt.MaKichCoNavigation)
+                    .ToListAsync();
+
+                ChungTuInDTO chungTu = new ChungTuInDTO
+                {
+                    TieuDe = "PHIẾU NHẬP KHO",
+                    MaChungTu = "PN-" + phieu.MaPhieuNhap.ToString("D4"),
+                    Cot = new string[] { "STT", "Sản phẩm (màu/cỡ)", "SL nhập", "Đơn giá nhập", "Thành tiền" },
+                    TyLeCot = new float[] { 0.07f, 0.42f, 0.10f, 0.20f, 0.21f },
+                    CanPhai = new bool[] { false, false, true, true, true },
+                    GhiChu = phieu.GhiChu
+                };
+
+                string trangThai = "Chờ xác nhận";
+                if (phieu.TrangThai == "DaNhapKho")
+                {
+                    trangThai = "Hoàn thành (đã nhập kho)";
+                }
+
+                chungTu.ThongTin.Add(("Mã phiếu", chungTu.MaChungTu));
+                chungTu.ThongTin.Add(("Ngày nhập", phieu.NgayNhap.ToString("dd/MM/yyyy")));
+                chungTu.ThongTin.Add(("Nhà cung cấp", phieu.MaNhaCungCapNavigation.TenNhaCungCap));
+                chungTu.ThongTin.Add(("Nhân viên lập", phieu.MaTaiKhoanNavigation.HoTen));
+                chungTu.ThongTin.Add(("Trạng thái", trangThai));
+
+                int soThuTu = 0;
+                int tongSoLuong = 0;
+                foreach (TblChiTietPhieuNhap chiTiet in danhSachChiTiet)
+                {
+                    tongSoLuong += chiTiet.SoLuongNhap;
+                    soThuTu++;
+                    chungTu.Dong.Add(new string[]
+                    {
+                        soThuTu.ToString(),
+                        BienThe(chiTiet.MaBienTheNavigation),
+                        chiTiet.SoLuongNhap.ToString(),
+                        Tien(chiTiet.DonGiaNhap),
+                        Tien(chiTiet.SoLuongNhap * chiTiet.DonGiaNhap)
+                    });
+                }
+                chungTu.Tong.Add(("Tổng số lượng", tongSoLuong.ToString(), false));
+                chungTu.Tong.Add(("TỔNG TIỀN NHẬP", Tien(phieu.TongTien), true));
+                return chungTu;
             }
-            d.Tong.Add(("Tổng số lượng", tongSl.ToString(), false));
-            d.Tong.Add(("TỔNG TIỀN NHẬP", Tien(p.TongTien), true));
-            return d;
         }
 
+        // Dữ liệu in phiếu đổi/trả hàng. Ném lỗi nếu không tìm thấy phiếu.
         public async Task<ChungTuInDTO> PhieuDoiTraAsync(int maPhieu)
         {
-            using var db = new AppDbContext(_options);
-            var p = await db.TblPhieuDoiTras.AsNoTracking().Include(x => x.MaTaiKhoanNavigation).Include(x => x.MaHoaDonNavigation).ThenInclude(h => h.MaKhachHangNavigation)
-                .FirstOrDefaultAsync(x => x.MaPhieuDoiTra == maPhieu) ?? throw new InvalidOperationException("Không tìm thấy phiếu đổi/trả.");
-            var ct = await db.TblChiTietDoiTras.AsNoTracking().Where(c => c.MaPhieuDoiTra == maPhieu)
-                .Include(c => c.MaBienTheTraNavigation).ThenInclude(b => b.MaSanPhamNavigation)
-                .Include(c => c.MaBienTheTraNavigation).ThenInclude(b => b.MaMauSacNavigation)
-                .Include(c => c.MaBienTheTraNavigation).ThenInclude(b => b.MaKichCoNavigation)
-                .Include(c => c.MaBienTheDoiNavigation).ThenInclude(b => b!.MaSanPhamNavigation)
-                .Include(c => c.MaBienTheDoiNavigation).ThenInclude(b => b!.MaMauSacNavigation)
-                .Include(c => c.MaBienTheDoiNavigation).ThenInclude(b => b!.MaKichCoNavigation).ToListAsync();
+            using (AppDbContext db = new AppDbContext(_options))
+            {
+                TblPhieuDoiTra? phieu = await db.TblPhieuDoiTras.AsNoTracking()
+                    .Include(p => p.MaTaiKhoanNavigation)
+                    .Include(p => p.MaHoaDonNavigation).ThenInclude(hd => hd.MaKhachHangNavigation)
+                    .FirstOrDefaultAsync(p => p.MaPhieuDoiTra == maPhieu);
+                if (phieu == null)
+                {
+                    throw new InvalidOperationException("Không tìm thấy phiếu đổi/trả.");
+                }
 
-            bool doi = p.LoaiDoiTra == "DoiHang";
-            var d = new ChungTuInDTO
-            {
-                TieuDe = doi ? "PHIẾU ĐỔI HÀNG" : "PHIẾU TRẢ HÀNG", MaChungTu = "PD-" + p.MaPhieuDoiTra.ToString("D4"),
-                Cot = new[] { "Hàng trả lại", "SL", "Hàng đổi", "Chênh lệch" },
-                TyLeCot = new[] { 0.36f, 0.07f, 0.36f, 0.21f },
-                CanPhai = new[] { false, true, false, true },
-                GhiChu = p.GhiChu
-            };
-            d.ThongTin.Add(("Mã phiếu", d.MaChungTu));
-            d.ThongTin.Add(("Hóa đơn gốc", "DH-" + p.MaHoaDon.ToString("D4")));
-            d.ThongTin.Add(("Ngày lập", p.NgayDoiTra.ToString("dd/MM/yyyy HH:mm")));
-            d.ThongTin.Add(("Khách hàng", p.MaHoaDonNavigation.MaKhachHangNavigation?.TenKhachHang ?? "Khách lẻ"));
-            d.ThongTin.Add(("Nhân viên xử lý", p.MaTaiKhoanNavigation.HoTen));
-            d.ThongTin.Add(("Lý do", p.LyDo ?? ""));
-            decimal chenh = 0;
-            foreach (var c in ct)
-            {
-                decimal cl = c.DonGiaDoi * c.SoLuongDoi - c.DonGiaHoan * c.SoLuongTra; chenh += cl;
-                d.Dong.Add(new[] { c.SoLuongTra == 0 ? "" : BienThe(c.MaBienTheTraNavigation), c.SoLuongTra == 0 ? "" : c.SoLuongTra.ToString(),
-                    c.MaBienTheDoiNavigation != null ? BienThe(c.MaBienTheDoiNavigation) : "—", (cl > 0 ? "+" : "") + Tien(cl) });
+                List<TblChiTietDoiTra> danhSachChiTiet = await db.TblChiTietDoiTras.AsNoTracking()
+                    .Where(ct => ct.MaPhieuDoiTra == maPhieu)
+                    .Include(ct => ct.MaBienTheTraNavigation).ThenInclude(bt => bt.MaSanPhamNavigation)
+                    .Include(ct => ct.MaBienTheTraNavigation).ThenInclude(bt => bt.MaMauSacNavigation)
+                    .Include(ct => ct.MaBienTheTraNavigation).ThenInclude(bt => bt.MaKichCoNavigation)
+                    .Include(ct => ct.MaBienTheDoiNavigation).ThenInclude(bt => bt!.MaSanPhamNavigation)
+                    .Include(ct => ct.MaBienTheDoiNavigation).ThenInclude(bt => bt!.MaMauSacNavigation)
+                    .Include(ct => ct.MaBienTheDoiNavigation).ThenInclude(bt => bt!.MaKichCoNavigation)
+                    .ToListAsync();
+
+                string tieuDe = "PHIẾU TRẢ HÀNG";
+                if (phieu.LoaiDoiTra == "DoiHang")
+                {
+                    tieuDe = "PHIẾU ĐỔI HÀNG";
+                }
+
+                string tenKhachHang = "Khách lẻ";
+                if (phieu.MaHoaDonNavigation.MaKhachHangNavigation != null)
+                {
+                    tenKhachHang = phieu.MaHoaDonNavigation.MaKhachHangNavigation.TenKhachHang;
+                }
+
+                ChungTuInDTO chungTu = new ChungTuInDTO
+                {
+                    TieuDe = tieuDe,
+                    MaChungTu = "PD-" + phieu.MaPhieuDoiTra.ToString("D4"),
+                    Cot = new string[] { "Hàng trả lại", "SL", "Hàng đổi", "Chênh lệch" },
+                    TyLeCot = new float[] { 0.36f, 0.07f, 0.36f, 0.21f },
+                    CanPhai = new bool[] { false, true, false, true },
+                    GhiChu = phieu.GhiChu
+                };
+                chungTu.ThongTin.Add(("Mã phiếu", chungTu.MaChungTu));
+                chungTu.ThongTin.Add(("Hóa đơn gốc", "DH-" + phieu.MaHoaDon.ToString("D4")));
+                chungTu.ThongTin.Add(("Ngày lập", phieu.NgayDoiTra.ToString("dd/MM/yyyy HH:mm")));
+                chungTu.ThongTin.Add(("Khách hàng", tenKhachHang));
+                chungTu.ThongTin.Add(("Nhân viên xử lý", phieu.MaTaiKhoanNavigation.HoTen));
+                chungTu.ThongTin.Add(("Lý do", phieu.LyDo ?? ""));
+
+                // Mỗi dòng: hàng trả, số lượng, hàng đổi, chênh lệch tiền (+ khách trả thêm, - cửa hàng hoàn)
+                decimal tongChenhLech = 0;
+                foreach (TblChiTietDoiTra chiTiet in danhSachChiTiet)
+                {
+                    decimal chenhLech = chiTiet.DonGiaDoi * chiTiet.SoLuongDoi - chiTiet.DonGiaHoan * chiTiet.SoLuongTra;
+                    tongChenhLech += chenhLech;
+
+                    string hangTra = "";
+                    string soLuongTra = "";
+                    if (chiTiet.SoLuongTra != 0)
+                    {
+                        hangTra = BienThe(chiTiet.MaBienTheTraNavigation);
+                        soLuongTra = chiTiet.SoLuongTra.ToString();
+                    }
+
+                    string hangDoi = "—";
+                    if (chiTiet.MaBienTheDoiNavigation != null)
+                    {
+                        hangDoi = BienThe(chiTiet.MaBienTheDoiNavigation);
+                    }
+
+                    string chenhLechHienThi = Tien(chenhLech);
+                    if (chenhLech > 0)
+                    {
+                        chenhLechHienThi = "+" + chenhLechHienThi;
+                    }
+
+                    chungTu.Dong.Add(new string[] { hangTra, soLuongTra, hangDoi, chenhLechHienThi });
+                }
+
+                string nhanTong;
+                if (tongChenhLech > 0)
+                {
+                    nhanTong = "KHÁCH THANH TOÁN THÊM";
+                }
+                else if (tongChenhLech < 0)
+                {
+                    nhanTong = "CỬA HÀNG HOÀN LẠI KHÁCH";
+                }
+                else
+                {
+                    nhanTong = "CHÊNH LỆCH";
+                }
+                chungTu.Tong.Add((nhanTong, Tien(Math.Abs(tongChenhLech)), true));
+                return chungTu;
             }
-            d.Tong.Add((chenh > 0 ? "KHÁCH THANH TOÁN THÊM" : chenh < 0 ? "CỬA HÀNG HOÀN LẠI KHÁCH" : "CHÊNH LỆCH", Tien(Math.Abs(chenh)), true));
-            return d;
         }
     }
 }

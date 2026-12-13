@@ -1,20 +1,24 @@
 using LuminaApp.Common;
+using LuminaApp.DAL.Entities;
 using LuminaApp.DAL.Repositories;
 using LuminaApp.DTO;
 
 namespace LuminaApp.BLL
 {
+    // Kết quả của một lần đăng nhập: thành công kèm tài khoản, hoặc thất bại kèm thông báo.
     public class KetQuaDangNhap
     {
         public bool ThanhCong { get; private set; }
         public string ThongBao { get; private set; } = "";
         public TaiKhoanDTO? TaiKhoan { get; private set; }
 
+        // Tạo kết quả đăng nhập thành công.
         public static KetQuaDangNhap Ok(TaiKhoanDTO tk)
         {
             return new KetQuaDangNhap { ThanhCong = true, TaiKhoan = tk };
         }
 
+        // Tạo kết quả đăng nhập thất bại với thông báo lỗi.
         public static KetQuaDangNhap That(string thongBao)
         {
             return new KetQuaDangNhap { ThanhCong = false, ThongBao = thongBao };
@@ -40,51 +44,67 @@ namespace LuminaApp.BLL
         // sẽ được gán mật khẩu mặc định (đã băm).
         public async Task ThietLapMatKhauMacDinhAsync()
         {
-            var danhSach = await _taiKhoanRepository
+            List<TblTaiKhoan> danhSach = await _taiKhoanRepository
                 .GetChuaThietLapMatKhauAsync(MatKhauHelper.MatKhauChuaThietLap);
 
-            if (danhSach.Count == 0) return;
-
-            foreach (var tk in danhSach)
+            if (danhSach.Count == 0)
             {
-                tk.MatKhau = MatKhauHelper.BamMatKhau(MatKhauMacDinh);
+                return;
+            }
+
+            foreach (TblTaiKhoan taiKhoan in danhSach)
+            {
+                taiKhoan.MatKhau = MatKhauHelper.BamMatKhau(MatKhauMacDinh);
             }
 
             await _taiKhoanRepository.SaveChangesAsync();
         }
 
+        // Đăng nhập: kiểm tra tên đăng nhập, mật khẩu, trạng thái và vai trò của tài khoản.
+        // Trả về KetQuaDangNhap (thành công kèm TaiKhoanDTO, hoặc thất bại kèm thông báo).
         public async Task<KetQuaDangNhap> DangNhapAsync(string tenDangNhap, string matKhau)
         {
             const string sai = "Sai tên đăng nhập hoặc mật khẩu.";
 
-            if (string.IsNullOrWhiteSpace(tenDangNhap) || string.IsNullOrEmpty(matKhau)) return KetQuaDangNhap.That(sai);
-            var tk = await _taiKhoanRepository.GetByTenDangNhapAsync(tenDangNhap.Trim());
-
-            // Không tiết lộ là sai tên hay sai mật khẩu
-            if (tk == null || !MatKhauHelper.KiemTra(matKhau, tk.MatKhau))
+            if (string.IsNullOrWhiteSpace(tenDangNhap) || string.IsNullOrEmpty(matKhau))
             {
                 return KetQuaDangNhap.That(sai);
             }
 
-            if (PhanQuyen.ChuanHoa(tk.TrangThai) != PhanQuyen.ChuanHoa(TrangThaiHoatDong))
+            TblTaiKhoan? taiKhoan = await _taiKhoanRepository.GetByTenDangNhapAsync(tenDangNhap.Trim());
+
+            // Không tiết lộ là sai tên hay sai mật khẩu
+            if (taiKhoan == null)
+            {
+                return KetQuaDangNhap.That(sai);
+            }
+            if (!MatKhauHelper.KiemTra(matKhau, taiKhoan.MatKhau))
+            {
+                return KetQuaDangNhap.That(sai);
+            }
+
+            // Tài khoản phải đang hoạt động (so sánh sau khi chuẩn hóa chuỗi)
+            string trangThaiHienTai = PhanQuyen.ChuanHoa(taiKhoan.TrangThai);
+            string trangThaiYeuCau = PhanQuyen.ChuanHoa(TrangThaiHoatDong);
+            if (trangThaiHienTai != trangThaiYeuCau)
             {
                 return KetQuaDangNhap.That("Tài khoản đang bị khóa hoặc ngừng hoạt động.");
             }
 
-            string tenVaiTro = tk.MaVaiTroNavigation.TenVaiTro;
+            // Vai trò phải có trong bảng phân quyền
+            string tenVaiTro = taiKhoan.MaVaiTroNavigation.TenVaiTro;
             if (!PhanQuyen.VaiTroHopLe(tenVaiTro))
             {
                 return KetQuaDangNhap.That("Vai trò của tài khoản chưa được phân quyền trong hệ thống.");
             }
 
-            return KetQuaDangNhap.Ok(new TaiKhoanDTO
-            {
-                MaTaiKhoan = tk.MaTaiKhoan,
-                TenDangNhap = tk.TenDangNhap,
-                HoTen = tk.HoTen,
-                MaVaiTro = tk.MaVaiTro,
-                TenVaiTro = tenVaiTro
-            });
+            TaiKhoanDTO dto = new TaiKhoanDTO();
+            dto.MaTaiKhoan = taiKhoan.MaTaiKhoan;
+            dto.TenDangNhap = taiKhoan.TenDangNhap;
+            dto.HoTen = taiKhoan.HoTen;
+            dto.MaVaiTro = taiKhoan.MaVaiTro;
+            dto.TenVaiTro = tenVaiTro;
+            return KetQuaDangNhap.Ok(dto);
         }
     }
 }

@@ -13,8 +13,14 @@ namespace LuminaApp.BLL
             _repo = repo;
         }
 
-        public int DinhMucTon => TongQuanRepository.DinhMucTon;
+        // Định mức tồn: tồn <= định mức được coi là sắp hết.
+        public int DinhMucTon
+        {
+            get { return TongQuanRepository.DinhMucTon; }
+        }
 
+        // Lấy số liệu màn hình Tổng quan (cần quyền xem Tổng quan).
+        // soNgay: số ngày của kỳ báo cáo (mặc định 7).
         public Task<TongQuanDTO> LayAsync(int soNgay = 7)
         {
             PhienDangNhap.YeuCauQuyen(ChucNang.TongQuan);

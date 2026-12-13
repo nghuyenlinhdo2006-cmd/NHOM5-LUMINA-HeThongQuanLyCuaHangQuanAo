@@ -1,3 +1,4 @@
+using LuminaApp.DAL.Entities;
 using LuminaApp.DTO;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,72 +13,322 @@ namespace LuminaApp.DAL.Repositories
             _options = options;
         }
 
-        // nhom: "Ngay" | "Thang" | "Nam" — cách gom cột biểu đồ doanh thu
+        // Các lớp rút gọn: chỉ chứa những cột cần thiết để tính toán trong bộ nhớ.
+        private class HoaDonRutGon
+        {
+            public DateTime NgayLap { get; set; }
+            public decimal TongTien { get; set; }
+            public string TrangThai { get; set; } = "";
+        }
+
+        private class DieuChinhRutGon
+        {
+            public DateTime Ngay { get; set; }
+            public decimal Tien { get; set; }
+        }
+
+        private class DongBanRutGon
+        {
+            public int MaBienThe { get; set; }
+            public int SoLuong { get; set; }
+        }
+
+        private class DongDoiTraRutGon
+        {
+            public int MaBienTheTra { get; set; }
+            public int SoLuongTra { get; set; }
+            public int? MaBienTheDoi { get; set; }
+            public int SoLuongDoi { get; set; }
+        }
+
+        private class TenBienTheRutGon
+        {
+            public int MaBienThe { get; set; }
+            public string Ten { get; set; } = "";
+        }
+
+        private class TonRutGon
+        {
+            public string Mau { get; set; } = "";
+            public string Co { get; set; } = "";
+            public int SoLuongTon { get; set; }
+        }
+
+        // Lấy dữ liệu báo cáo trong khoảng ngày.
+        // nhom: "Ngay" | "Thang" | "Nam" — cách gom cột biểu đồ doanh thu.
         public async Task<BaoCaoDTO> LayAsync(DateTime tuNgay, DateTime denNgay, string nhom)
         {
-            using var db = new AppDbContext(_options);
-            DateTime tu = tuNgay.Date, den = denNgay.Date.AddDays(1);
-            var dto = new BaoCaoDTO { TuNgay = tu, DenNgay = den.AddDays(-1) };
-
-            var hd = await db.TblHoaDons.Where(h => h.NgayLap >= tu && h.NgayLap < den)
-                .Select(h => new { h.NgayLap, h.TongTien, h.TrangThai }).ToListAsync();
-            var xong = hd.Where(h => h.TrangThai == "DaHoanTat").ToList();
-            // Điều chỉnh từ đổi/trả: + khách trả thêm, - hoàn tiền (doanh thu thuần, Chương 2.1.9)
-            var dc = (await db.TblChiTietDoiTras
-                .Where(c => c.MaPhieuDoiTraNavigation.TrangThai == "DaHoanTat" && c.MaPhieuDoiTraNavigation.NgayDoiTra >= tu && c.MaPhieuDoiTraNavigation.NgayDoiTra < den)
-                .Select(c => new { Ngay = c.MaPhieuDoiTraNavigation.NgayDoiTra, Tien = c.DonGiaDoi * c.SoLuongDoi - c.DonGiaHoan * c.SoLuongTra }).ToListAsync());
-            dto.TongDoanhThu = xong.Sum(h => h.TongTien) + dc.Sum(x => x.Tien);
-            dto.DonHoanTat = hd.Count(h => h.TrangThai == "DaHoanTat");
-            dto.DonChoXacNhan = hd.Count(h => h.TrangThai == "ChoXacNhan");
-            dto.DonDaHuy = hd.Count(h => h.TrangThai == "DaHuy");
-
-            // Cột biểu đồ: luôn đủ mọi mốc trong kỳ, kể cả mốc không có doanh thu
-            if (nhom == "Nam")
+            using (AppDbContext db = new AppDbContext(_options))
             {
-                for (int y = tu.Year; y <= den.AddDays(-1).Year; y++)
-                    dto.BieuDo.Add(new DiemBieuDoDTO(y.ToString(), xong.Where(h => h.NgayLap.Year == y).Sum(h => h.TongTien) + dc.Where(x => x.Ngay.Year == y).Sum(x => x.Tien)));
+                DateTime ngayBatDau = tuNgay.Date;
+                DateTime ngayKetThuc = denNgay.Date.AddDays(1);   // mốc kết thúc (không gồm)
+
+                BaoCaoDTO ketQua = new BaoCaoDTO();
+                ketQua.TuNgay = ngayBatDau;
+                ketQua.DenNgay = ngayKetThuc.AddDays(-1);
+
+                // Hóa đơn trong kỳ
+                List<HoaDonRutGon> danhSachHoaDon = await db.TblHoaDons
+                    .Where(hd => hd.NgayLap >= ngayBatDau && hd.NgayLap < ngayKetThuc)
+                    .Select(hd => new HoaDonRutGon { NgayLap = hd.NgayLap, TongTien = hd.TongTien, TrangThai = hd.TrangThai })
+                    .ToListAsync();
+
+                List<HoaDonRutGon> hoaDonHoanTat = new List<HoaDonRutGon>();
+                int donHoanTat = 0;
+                int donChoXacNhan = 0;
+                int donDaHuy = 0;
+                foreach (HoaDonRutGon hoaDon in danhSachHoaDon)
+                {
+                    if (hoaDon.TrangThai == "DaHoanTat")
+                    {
+                        hoaDonHoanTat.Add(hoaDon);
+                        donHoanTat++;
+                    }
+                    else if (hoaDon.TrangThai == "ChoXacNhan")
+                    {
+                        donChoXacNhan++;
+                    }
+                    else if (hoaDon.TrangThai == "DaHuy")
+                    {
+                        donDaHuy++;
+                    }
+                }
+
+                // Điều chỉnh từ đổi/trả: + khách trả thêm, - hoàn tiền (doanh thu thuần, Chương 2.1.9)
+                List<DieuChinhRutGon> danhSachDieuChinh = await db.TblChiTietDoiTras
+                    .Where(ct => ct.MaPhieuDoiTraNavigation.TrangThai == "DaHoanTat")
+                    .Where(ct => ct.MaPhieuDoiTraNavigation.NgayDoiTra >= ngayBatDau && ct.MaPhieuDoiTraNavigation.NgayDoiTra < ngayKetThuc)
+                    .Select(ct => new DieuChinhRutGon
+                    {
+                        Ngay = ct.MaPhieuDoiTraNavigation.NgayDoiTra,
+                        Tien = ct.DonGiaDoi * ct.SoLuongDoi - ct.DonGiaHoan * ct.SoLuongTra
+                    })
+                    .ToListAsync();
+
+                decimal tongHoaDon = 0;
+                foreach (HoaDonRutGon hoaDon in hoaDonHoanTat)
+                {
+                    tongHoaDon += hoaDon.TongTien;
+                }
+                decimal tongDieuChinh = 0;
+                foreach (DieuChinhRutGon dieuChinh in danhSachDieuChinh)
+                {
+                    tongDieuChinh += dieuChinh.Tien;
+                }
+
+                ketQua.TongDoanhThu = tongHoaDon + tongDieuChinh;
+                ketQua.DonHoanTat = donHoanTat;
+                ketQua.DonChoXacNhan = donChoXacNhan;
+                ketQua.DonDaHuy = donDaHuy;
+
+                // Cột biểu đồ: luôn đủ mọi mốc trong kỳ, kể cả mốc không có doanh thu
+                if (nhom == "Nam")
+                {
+                    int namCuoi = ngayKetThuc.AddDays(-1).Year;
+                    for (int nam = ngayBatDau.Year; nam <= namCuoi; nam++)
+                    {
+                        decimal doanhThuNam = TongTheoNam(hoaDonHoanTat, danhSachDieuChinh, nam);
+                        ketQua.BieuDo.Add(new DiemBieuDoDTO(nam.ToString(), doanhThuNam));
+                    }
+                }
+                else if (nhom == "Thang")
+                {
+                    DateTime thang = new DateTime(ngayBatDau.Year, ngayBatDau.Month, 1);
+                    while (thang < ngayKetThuc)
+                    {
+                        decimal doanhThuThang = TongTheoThang(hoaDonHoanTat, danhSachDieuChinh, thang);
+                        ketQua.BieuDo.Add(new DiemBieuDoDTO(thang.ToString("MM/yy"), doanhThuThang));
+                        thang = thang.AddMonths(1);
+                    }
+                }
+                else
+                {
+                    DateTime ngay = ngayBatDau;
+                    while (ngay < ngayKetThuc)
+                    {
+                        decimal doanhThuNgay = TongTheoNgay(hoaDonHoanTat, danhSachDieuChinh, ngay);
+                        ketQua.BieuDo.Add(new DiemBieuDoDTO(ngay.ToString("dd/MM"), doanhThuNgay));
+                        ngay = ngay.AddDays(1);
+                    }
+                }
+
+                // Biến thể bán chạy = số bán thực tế: bán − đã trả/đổi đi + đổi sang (theo Màu - Cỡ)
+                List<DongBanRutGon> danhSachBan = await (
+                    from ct in db.TblChiTietBans
+                    join hd in db.TblHoaDons on ct.MaHoaDon equals hd.MaHoaDon
+                    where hd.TrangThai == "DaHoanTat" && hd.NgayLap >= ngayBatDau && hd.NgayLap < ngayKetThuc
+                    select new DongBanRutGon { MaBienThe = ct.MaBienThe, SoLuong = ct.SoLuong })
+                    .ToListAsync();
+
+                List<DongDoiTraRutGon> danhSachDoiTra = await db.TblChiTietDoiTras
+                    .Where(ct => ct.MaPhieuDoiTraNavigation.TrangThai == "DaHoanTat")
+                    .Where(ct => ct.MaPhieuDoiTraNavigation.NgayDoiTra >= ngayBatDau && ct.MaPhieuDoiTraNavigation.NgayDoiTra < ngayKetThuc)
+                    .Select(ct => new DongDoiTraRutGon
+                    {
+                        MaBienTheTra = ct.MaBienTheTra,
+                        SoLuongTra = ct.SoLuongTra,
+                        MaBienTheDoi = ct.MaBienTheDoi,
+                        SoLuongDoi = ct.SoLuongDoi
+                    })
+                    .ToListAsync();
+
+                Dictionary<int, int> soLuongThucBan = new Dictionary<int, int>();
+                foreach (DongBanRutGon dongBan in danhSachBan)
+                {
+                    CongSoLuong(soLuongThucBan, dongBan.MaBienThe, dongBan.SoLuong);
+                }
+                foreach (DongDoiTraRutGon dongDoiTra in danhSachDoiTra)
+                {
+                    CongSoLuong(soLuongThucBan, dongDoiTra.MaBienTheTra, -dongDoiTra.SoLuongTra);
+                    if (dongDoiTra.MaBienTheDoi != null)
+                    {
+                        CongSoLuong(soLuongThucBan, dongDoiTra.MaBienTheDoi.Value, dongDoiTra.SoLuongDoi);
+                    }
+                }
+
+                // Lấy tên "Sản phẩm · Màu / Cỡ" của các biến thể có phát sinh
+                List<int> danhSachMaBienThe = soLuongThucBan.Keys.ToList();
+                List<TenBienTheRutGon> danhSachTen = await db.TblBienThes
+                    .Where(bt => danhSachMaBienThe.Contains(bt.MaBienThe))
+                    .Select(bt => new TenBienTheRutGon
+                    {
+                        MaBienThe = bt.MaBienThe,
+                        Ten = bt.MaSanPhamNavigation.TenSanPham + " · " + bt.MaMauSacNavigation.TenMauSac + " / " + bt.MaKichCoNavigation.TenKichCo
+                    })
+                    .ToListAsync();
+                Dictionary<int, string> tenTheoMa = new Dictionary<int, string>();
+                foreach (TenBienTheRutGon tenBienThe in danhSachTen)
+                {
+                    tenTheoMa[tenBienThe.MaBienThe] = tenBienThe.Ten;
+                }
+
+                // Chỉ giữ biến thể bán thực tế > 0, sắp theo số lượng giảm dần rồi theo tên, lấy 10
+                List<BanChayBaoCaoDTO> danhSachBanChay = new List<BanChayBaoCaoDTO>();
+                foreach (KeyValuePair<int, int> muc in soLuongThucBan)
+                {
+                    if (muc.Value > 0 && tenTheoMa.ContainsKey(muc.Key))
+                    {
+                        danhSachBanChay.Add(new BanChayBaoCaoDTO(tenTheoMa[muc.Key], muc.Value));
+                    }
+                }
+                IOrderedEnumerable<BanChayBaoCaoDTO> banChayDaSapXep = danhSachBanChay
+                    .OrderByDescending(banChay => banChay.SoLuong)
+                    .ThenBy(banChay => banChay.SanPham);
+                ketQua.BanChay = banChayDaSapXep.Take(10).ToList();
+
+                // Tồn kho theo màu và cỡ (chỉ biến thể còn kinh doanh)
+                ketQua.KichCo = await db.TblKichCos.OrderBy(co => co.MaKichCo).Select(co => co.TenKichCo).ToListAsync();
+
+                List<TonRutGon> danhSachTon = await db.TblBienThes
+                    .Where(bt => !bt.TrangThai.StartsWith("Ng"))
+                    .Select(bt => new TonRutGon
+                    {
+                        Mau = bt.MaMauSacNavigation.TenMauSac,
+                        Co = bt.MaKichCoNavigation.TenKichCo,
+                        SoLuongTon = bt.SoLuongTon
+                    })
+                    .ToListAsync();
+
+                IOrderedEnumerable<IGrouping<string, TonRutGon>> nhomTheoMau = danhSachTon
+                    .GroupBy(dong => dong.Mau)
+                    .OrderBy(nhomMau => nhomMau.Key);
+                List<TonMauDTO> tonTheoMau = new List<TonMauDTO>();
+                foreach (IGrouping<string, TonRutGon> nhomMau in nhomTheoMau)
+                {
+                    TonMauDTO tonMau = new TonMauDTO();
+                    tonMau.MauSac = nhomMau.Key;
+                    foreach (string tenCo in ketQua.KichCo)
+                    {
+                        int tongTheoCo = 0;
+                        foreach (TonRutGon dong in nhomMau)
+                        {
+                            if (dong.Co == tenCo)
+                            {
+                                tongTheoCo += dong.SoLuongTon;
+                            }
+                        }
+                        tonMau.TheoCo[tenCo] = tongTheoCo;
+                    }
+                    tonTheoMau.Add(tonMau);
+                }
+                ketQua.TonTheoMau = tonTheoMau;
+
+                return ketQua;
             }
-            else if (nhom == "Thang")
-            {
-                for (var t = new DateTime(tu.Year, tu.Month, 1); t < den; t = t.AddMonths(1))
-                    dto.BieuDo.Add(new DiemBieuDoDTO(t.ToString("MM/yy"),
-                        xong.Where(h => h.NgayLap.Year == t.Year && h.NgayLap.Month == t.Month).Sum(h => h.TongTien) + dc.Where(x => x.Ngay.Year == t.Year && x.Ngay.Month == t.Month).Sum(x => x.Tien)));
-            }
-            else
-            {
-                for (var t = tu; t < den; t = t.AddDays(1))
-                    dto.BieuDo.Add(new DiemBieuDoDTO(t.ToString("dd/MM"), xong.Where(h => h.NgayLap.Date == t).Sum(h => h.TongTien) + dc.Where(x => x.Ngay.Date == t).Sum(x => x.Tien)));
-            }
+        }
 
-            // Biến thể bán chạy = số bán thực tế: bán − đã trả/đổi đi + đổi sang (theo Màu - Cỡ)
-            var ban = await (from c in db.TblChiTietBans
-                             join h in db.TblHoaDons on c.MaHoaDon equals h.MaHoaDon
-                             where h.TrangThai == "DaHoanTat" && h.NgayLap >= tu && h.NgayLap < den
-                             select new { c.MaBienThe, c.SoLuong }).ToListAsync();
-            var dt = await db.TblChiTietDoiTras
-                .Where(c => c.MaPhieuDoiTraNavigation.TrangThai == "DaHoanTat" && c.MaPhieuDoiTraNavigation.NgayDoiTra >= tu && c.MaPhieuDoiTraNavigation.NgayDoiTra < den)
-                .Select(c => new { c.MaBienTheTra, c.SoLuongTra, c.MaBienTheDoi, c.SoLuongDoi }).ToListAsync();
-            var thucBan = new Dictionary<int, int>();
-            void Cong(int ma, int sl) => thucBan[ma] = thucBan.GetValueOrDefault(ma) + sl;
-            foreach (var b in ban) Cong(b.MaBienThe, b.SoLuong);
-            foreach (var d in dt) { Cong(d.MaBienTheTra, -d.SoLuongTra); if (d.MaBienTheDoi != null) Cong(d.MaBienTheDoi.Value, d.SoLuongDoi); }
-            var ten = await db.TblBienThes.Where(b => thucBan.Keys.Contains(b.MaBienThe))
-                .Select(b => new { b.MaBienThe, Ten = b.MaSanPhamNavigation.TenSanPham + " · " + b.MaMauSacNavigation.TenMauSac + " / " + b.MaKichCoNavigation.TenKichCo })
-                .ToDictionaryAsync(x => x.MaBienThe, x => x.Ten);
-            dto.BanChay = thucBan.Where(kv => kv.Value > 0 && ten.ContainsKey(kv.Key))
-                .Select(kv => new BanChayBaoCaoDTO(ten[kv.Key], kv.Value))
-                .OrderByDescending(x => x.SoLuong).ThenBy(x => x.SanPham).Take(10).ToList();
-
-            dto.KichCo = await db.TblKichCos.OrderBy(k => k.MaKichCo).Select(k => k.TenKichCo).ToListAsync();
-            var ton = await db.TblBienThes.Where(b => !b.TrangThai.StartsWith("Ng"))
-                .Select(b => new { Mau = b.MaMauSacNavigation.TenMauSac, Co = b.MaKichCoNavigation.TenKichCo, b.SoLuongTon }).ToListAsync();
-            dto.TonTheoMau = ton.GroupBy(x => x.Mau).OrderBy(g => g.Key).Select(g =>
+        // Cộng thêm soLuong vào số bán thực tế của một biến thể (có thể là số âm).
+        private static void CongSoLuong(Dictionary<int, int> soLuongTheoBienThe, int maBienThe, int soLuong)
+        {
+            int soLuongHienCo = 0;
+            if (soLuongTheoBienThe.ContainsKey(maBienThe))
             {
-                var m = new TonMauDTO { MauSac = g.Key };
-                foreach (string co in dto.KichCo) m.TheoCo[co] = g.Where(x => x.Co == co).Sum(x => x.SoLuongTon);
-                return m;
-            }).ToList();
-            return dto;
+                soLuongHienCo = soLuongTheoBienThe[maBienThe];
+            }
+            soLuongTheoBienThe[maBienThe] = soLuongHienCo + soLuong;
+        }
+
+        // Doanh thu thuần của một năm = hóa đơn hoàn tất + điều chỉnh đổi/trả.
+        private static decimal TongTheoNam(List<HoaDonRutGon> hoaDonHoanTat, List<DieuChinhRutGon> dieuChinh, int nam)
+        {
+            decimal tong = 0;
+            foreach (HoaDonRutGon hoaDon in hoaDonHoanTat)
+            {
+                if (hoaDon.NgayLap.Year == nam)
+                {
+                    tong += hoaDon.TongTien;
+                }
+            }
+            foreach (DieuChinhRutGon muc in dieuChinh)
+            {
+                if (muc.Ngay.Year == nam)
+                {
+                    tong += muc.Tien;
+                }
+            }
+            return tong;
+        }
+
+        // Doanh thu thuần của một tháng (thang là ngày mùng 1 của tháng đó).
+        private static decimal TongTheoThang(List<HoaDonRutGon> hoaDonHoanTat, List<DieuChinhRutGon> dieuChinh, DateTime thang)
+        {
+            decimal tong = 0;
+            foreach (HoaDonRutGon hoaDon in hoaDonHoanTat)
+            {
+                if (hoaDon.NgayLap.Year == thang.Year && hoaDon.NgayLap.Month == thang.Month)
+                {
+                    tong += hoaDon.TongTien;
+                }
+            }
+            foreach (DieuChinhRutGon muc in dieuChinh)
+            {
+                if (muc.Ngay.Year == thang.Year && muc.Ngay.Month == thang.Month)
+                {
+                    tong += muc.Tien;
+                }
+            }
+            return tong;
+        }
+
+        // Doanh thu thuần của một ngày.
+        private static decimal TongTheoNgay(List<HoaDonRutGon> hoaDonHoanTat, List<DieuChinhRutGon> dieuChinh, DateTime ngay)
+        {
+            decimal tong = 0;
+            foreach (HoaDonRutGon hoaDon in hoaDonHoanTat)
+            {
+                if (hoaDon.NgayLap.Date == ngay)
+                {
+                    tong += hoaDon.TongTien;
+                }
+            }
+            foreach (DieuChinhRutGon muc in dieuChinh)
+            {
+                if (muc.Ngay.Date == ngay)
+                {
+                    tong += muc.Tien;
+                }
+            }
+            return tong;
         }
     }
 }

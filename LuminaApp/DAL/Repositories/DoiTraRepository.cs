@@ -16,146 +16,304 @@ namespace LuminaApp.DAL.Repositories
             _options = options;
         }
 
-        // Trả null nếu không có đơn. Chỉ cần đơn hoàn tất mới đổi hàng được (kiểm tra ở service).
+        // Lấy đơn gốc kèm các dòng hàng và số lượng đã đổi. Trả null nếu không có đơn.
+        // Chỉ cần đơn hoàn tất mới đổi hàng được (kiểm tra ở service).
         public async Task<(DonGocDTO? don, string trangThai)> LayDonAsync(int maHoaDon)
         {
-            using var db = new AppDbContext(_options);
-            var h = await db.TblHoaDons.Where(x => x.MaHoaDon == maHoaDon)
-                .Select(x => new { x.MaHoaDon, x.NgayLap, x.TrangThai, Khach = x.MaKhachHangNavigation != null ? x.MaKhachHangNavigation.TenKhachHang : "Khách lẻ" })
-                .FirstOrDefaultAsync();
-            if (h == null) return (null, "");
-
-            var dong = await db.TblChiTietBans.Where(c => c.MaHoaDon == maHoaDon)
-                .Select(c => new DongDonGocDTO
+            using (AppDbContext db = new AppDbContext(_options))
+            {
+                TblHoaDon? hoaDon = await db.TblHoaDons
+                    .Include(hd => hd.MaKhachHangNavigation)
+                    .FirstOrDefaultAsync(hd => hd.MaHoaDon == maHoaDon);
+                if (hoaDon == null)
                 {
-                    MaChiTietBan = c.MaChiTietBan, MaBienThe = c.MaBienThe,
-                    MaSanPham = c.MaBienTheNavigation.MaSanPham,
-                    TenSanPham = c.MaBienTheNavigation.MaSanPhamNavigation.TenSanPham,
-                    MauSac = c.MaBienTheNavigation.MaMauSacNavigation.TenMauSac,
-                    KichCo = c.MaBienTheNavigation.MaKichCoNavigation.TenKichCo,
-                    SoLuongMua = c.SoLuong, DonGia = c.DonGiaBan,
-                    DaTra = db.TblChiTietDoiTras
-                        .Where(d => d.MaChiTietBan == c.MaChiTietBan && d.MaPhieuDoiTraNavigation.TrangThai == "DaHoanTat")
-                        .Sum(d => (int?)d.SoLuongTra) ?? 0
-                }).ToListAsync();
+                    return (null, "");
+                }
 
-            bool daDoi = await db.TblPhieuDoiTras.AnyAsync(p => p.MaHoaDon == maHoaDon && p.TrangThai == "DaHoanTat");
-            return (new DonGocDTO { MaHoaDon = h.MaHoaDon, TenKhach = h.Khach, NgayLap = h.NgayLap, Dong = dong, DaDoi = daDoi }, h.TrangThai);
+                string tenKhach = "Khách lẻ";
+                if (hoaDon.MaKhachHangNavigation != null)
+                {
+                    tenKhach = hoaDon.MaKhachHangNavigation.TenKhachHang;
+                }
+
+                // Số lượng đã đổi (DaTra) của từng dòng được tính ngay trên SQL
+                IQueryable<DongDonGocDTO> truyVanDong = db.TblChiTietBans
+                    .Where(chiTiet => chiTiet.MaHoaDon == maHoaDon)
+                    .Select(chiTiet => new DongDonGocDTO
+                    {
+                        MaChiTietBan = chiTiet.MaChiTietBan,
+                        MaBienThe = chiTiet.MaBienThe,
+                        MaSanPham = chiTiet.MaBienTheNavigation.MaSanPham,
+                        TenSanPham = chiTiet.MaBienTheNavigation.MaSanPhamNavigation.TenSanPham,
+                        MauSac = chiTiet.MaBienTheNavigation.MaMauSacNavigation.TenMauSac,
+                        KichCo = chiTiet.MaBienTheNavigation.MaKichCoNavigation.TenKichCo,
+                        SoLuongMua = chiTiet.SoLuong,
+                        DonGia = chiTiet.DonGiaBan,
+                        DaTra = db.TblChiTietDoiTras
+                            .Where(doiTra => doiTra.MaChiTietBan == chiTiet.MaChiTietBan && doiTra.MaPhieuDoiTraNavigation.TrangThai == "DaHoanTat")
+                            .Sum(doiTra => (int?)doiTra.SoLuongTra) ?? 0
+                    });
+                List<DongDonGocDTO> cacDong = await truyVanDong.ToListAsync();
+
+                bool daDoi = await db.TblPhieuDoiTras.AnyAsync(phieu => phieu.MaHoaDon == maHoaDon && phieu.TrangThai == "DaHoanTat");
+
+                DonGocDTO donGoc = new DonGocDTO
+                {
+                    MaHoaDon = hoaDon.MaHoaDon,
+                    TenKhach = tenKhach,
+                    NgayLap = hoaDon.NgayLap,
+                    Dong = cacDong,
+                    DaDoi = daDoi
+                };
+                return (donGoc, hoaDon.TrangThai);
+            }
         }
 
-        // Gợi ý tìm đơn gốc: các đơn đã hoàn tất gần đây (mã + tên khách)
+        // Gợi ý tìm đơn gốc: các đơn đã hoàn tất gần đây (mã + tên khách), tối đa 500 đơn
         public async Task<List<(int ma, string khach)>> LayDonHoanTatGanDayAsync()
         {
-            using var db = new AppDbContext(_options);
-            var ds = await db.TblHoaDons.AsNoTracking().Where(h => h.TrangThai == "DaHoanTat").OrderByDescending(h => h.NgayLap).Take(500)
-                .Select(h => new { h.MaHoaDon, Khach = h.MaKhachHangNavigation != null ? h.MaKhachHangNavigation.TenKhachHang : "Khách lẻ" }).ToListAsync();
-            return ds.Select(x => (x.MaHoaDon, x.Khach)).ToList();
+            using (AppDbContext db = new AppDbContext(_options))
+            {
+                List<TblHoaDon> cacHoaDon = await db.TblHoaDons
+                    .AsNoTracking()
+                    .Include(hd => hd.MaKhachHangNavigation)
+                    .Where(hd => hd.TrangThai == "DaHoanTat")
+                    .OrderByDescending(hd => hd.NgayLap)
+                    .Take(500)
+                    .ToListAsync();
+
+                List<(int ma, string khach)> ketQua = new List<(int ma, string khach)>();
+                foreach (TblHoaDon hoaDon in cacHoaDon)
+                {
+                    string tenKhach = "Khách lẻ";
+                    if (hoaDon.MaKhachHangNavigation != null)
+                    {
+                        tenKhach = hoaDon.MaKhachHangNavigation.TenKhachHang;
+                    }
+                    ketQua.Add((hoaDon.MaHoaDon, tenKhach));
+                }
+                return ketQua;
+            }
         }
 
+        // Lấy các sản phẩm còn bán và còn biến thể có tồn để chọn làm hàng thay thế
         public async Task<List<LuaChonDTO>> LaySanPhamDoiAsync()
         {
-            using var db = new AppDbContext(_options);
-            return await db.TblSanPhams
-                .Where(s => !s.TrangThai.StartsWith("Ng") && s.TblBienThes.Any(b => !b.TrangThai.StartsWith("Ng") && b.SoLuongTon > 0))
-                .OrderBy(s => s.TenSanPham).Select(s => new LuaChonDTO { Ma = s.MaSanPham, Ten = s.TenSanPham }).ToListAsync();
+            using (AppDbContext db = new AppDbContext(_options))
+            {
+                IQueryable<LuaChonDTO> truyVanDto = db.TblSanPhams
+                    .Where(sanPham => !sanPham.TrangThai.StartsWith("Ng")
+                        && sanPham.TblBienThes.Any(bienThe => !bienThe.TrangThai.StartsWith("Ng") && bienThe.SoLuongTon > 0))
+                    .OrderBy(sanPham => sanPham.TenSanPham)
+                    .Select(sanPham => new LuaChonDTO { Ma = sanPham.MaSanPham, Ten = sanPham.TenSanPham });
+
+                return await truyVanDto.ToListAsync();
+            }
         }
 
+        // Lấy các biến thể còn bán và còn tồn của một sản phẩm (để chọn hàng thay thế)
         public async Task<List<BienTheDoiDTO>> LayBienTheDoiAsync(int maSanPham)
         {
-            using var db = new AppDbContext(_options);
-            return await db.TblBienThes.Where(b => b.MaSanPham == maSanPham && !b.TrangThai.StartsWith("Ng") && b.SoLuongTon > 0)
-                .OrderBy(b => b.MaMauSac).ThenBy(b => b.MaKichCo)
-                .Select(b => new BienTheDoiDTO
-                {
-                    MaBienThe = b.MaBienThe, GiaBan = b.GiaBan, SoLuongTon = b.SoLuongTon,
-                    Ten = b.MaMauSacNavigation.TenMauSac + " / " + b.MaKichCoNavigation.TenKichCo
-                }).ToListAsync();
+            using (AppDbContext db = new AppDbContext(_options))
+            {
+                IQueryable<BienTheDoiDTO> truyVanDto = db.TblBienThes
+                    .Where(bienThe => bienThe.MaSanPham == maSanPham && !bienThe.TrangThai.StartsWith("Ng") && bienThe.SoLuongTon > 0)
+                    .OrderBy(bienThe => bienThe.MaMauSac)
+                    .ThenBy(bienThe => bienThe.MaKichCo)
+                    .Select(bienThe => new BienTheDoiDTO
+                    {
+                        MaBienThe = bienThe.MaBienThe,
+                        GiaBan = bienThe.GiaBan,
+                        SoLuongTon = bienThe.SoLuongTon,
+                        Ten = bienThe.MaMauSacNavigation.TenMauSac + " / " + bienThe.MaKichCoNavigation.TenKichCo
+                    });
+
+                return await truyVanDto.ToListAsync();
+            }
         }
 
         // Đổi 1 mặt hàng lấy 1 sản phẩm thay thế (giữ cho tương thích)
         public Task<KetQuaDoiTraDTO> XacNhanAsync(int maTaiKhoan, int maHoaDon, int maChiTietBan, int soLuong,
-                                                  string lyDo, int? maBienTheDoi) =>
-            XacNhanNhieuAsync(maTaiKhoan, maHoaDon, maChiTietBan, soLuong, lyDo,
-                maBienTheDoi == null ? new List<(int, int)>() : new List<(int, int)> { (maBienTheDoi.Value, soLuong) });
+                                                  string lyDo, int? maBienTheDoi)
+        {
+            List<(int, int)> danhSachDoi = new List<(int, int)>();
+            if (maBienTheDoi != null)
+            {
+                danhSachDoi.Add((maBienTheDoi.Value, soLuong));
+            }
+            return XacNhanNhieuAsync(maTaiKhoan, maHoaDon, maChiTietBan, soLuong, lyDo, danhSachDoi);
+        }
 
         // Ghi phiếu + cập nhật kho trong một giao dịch: trả soLuongTra của 1 mặt hàng, nhận về 1..n sản phẩm thay thế.
         // Quy tắc: tổng giá trị hàng đổi phải >= giá trị hàng trả (khách không được hoàn tiền).
         public async Task<KetQuaDoiTraDTO> XacNhanNhieuAsync(int maTaiKhoan, int maHoaDon, int maChiTietBan, int soLuongTra,
                                                              string lyDo, IReadOnlyList<(int maBienThe, int soLuong)> doi)
         {
-            if (doi == null || doi.Count == 0) throw new InvalidOperationException("Vui lòng chọn ít nhất một sản phẩm thay thế.");
-            if (doi.Any(d => d.soLuong <= 0)) throw new InvalidOperationException("Số lượng sản phẩm thay thế phải lớn hơn 0.");
-            var gop = doi.GroupBy(d => d.maBienThe).Select(g => (maBienThe: g.Key, soLuong: g.Sum(x => x.soLuong))).ToList();
-
-            using var db = new AppDbContext(_options);
-            var strategy = db.Database.CreateExecutionStrategy();
-            return await strategy.ExecuteAsync(async () =>
+            if (doi == null || doi.Count == 0)
             {
-                db.ChangeTracker.Clear();
-                using var tx = await db.Database.BeginTransactionAsync();
-
-                var hd = await db.TblHoaDons.FirstOrDefaultAsync(h => h.MaHoaDon == maHoaDon)
-                    ?? throw new InvalidOperationException("Không tìm thấy đơn hàng.");
-                if (hd.TrangThai != "DaHoanTat") throw new InvalidOperationException("Chỉ đơn đã hoàn tất mới đổi hàng được.");
-                if (await db.TblPhieuDoiTras.AnyAsync(p => p.MaHoaDon == maHoaDon && p.TrangThai == "DaHoanTat"))
-                    throw new InvalidOperationException("Đơn DH-" + maHoaDon.ToString("D4") + " đã đổi hàng 1 lần, mỗi hóa đơn chỉ được đổi hàng một lần.");
-
-                var ct = await db.TblChiTietBans.FirstOrDefaultAsync(c => c.MaChiTietBan == maChiTietBan && c.MaHoaDon == maHoaDon)
-                    ?? throw new InvalidOperationException("Mặt hàng không thuộc đơn này.");
-                int daTra = await db.TblChiTietDoiTras
-                    .Where(d => d.MaChiTietBan == maChiTietBan && d.MaPhieuDoiTraNavigation.TrangThai == "DaHoanTat")
-                    .SumAsync(d => (int?)d.SoLuongTra) ?? 0;
-                if (soLuongTra <= 0 || soLuongTra > ct.SoLuong - daTra)
-                    throw new InvalidOperationException("Số lượng trả phải từ 1 đến " + (ct.SoLuong - daTra) + " (số còn lại có thể đổi hàng).");
-
-                var btTra = await db.TblBienThes.FirstAsync(b => b.MaBienThe == ct.MaBienThe);
-                var ids = gop.Select(g => g.maBienThe).ToList();
-                var cacBt = await db.TblBienThes.Include(b => b.MaSanPhamNavigation).Where(b => ids.Contains(b.MaBienThe)).ToDictionaryAsync(b => b.MaBienThe);
-
-                decimal hoan = ct.DonGiaBan * soLuongTra;
-                decimal tongDoi = 0;
-                foreach (var (ma, sl) in gop)
+                throw new InvalidOperationException("Vui lòng chọn ít nhất một sản phẩm thay thế.");
+            }
+            foreach ((int maBienThe, int soLuong) dongDoi in doi)
+            {
+                if (dongDoi.soLuong <= 0)
                 {
-                    if (ma == ct.MaBienThe) throw new InvalidOperationException("Sản phẩm thay thế phải khác mặt hàng đang trả.");
-                    if (!cacBt.TryGetValue(ma, out var b)) throw new InvalidOperationException("Không tìm thấy sản phẩm thay thế.");
-                    string ten = b.MaSanPhamNavigation.TenSanPham;
-                    if (b.TrangThai.StartsWith("Ng") || b.MaSanPhamNavigation.TrangThai.StartsWith("Ng"))
-                        throw new InvalidOperationException("Sản phẩm thay thế \"" + ten + "\" không còn kinh doanh.");
-                    if (b.SoLuongTon < sl)
-                        throw new InvalidOperationException("Sản phẩm thay thế \"" + ten + "\" chỉ còn " + b.SoLuongTon + " trong kho.");
-                    tongDoi += b.GiaBan * sl;
+                    throw new InvalidOperationException("Số lượng sản phẩm thay thế phải lớn hơn 0.");
                 }
-                decimal chenhLech = tongDoi - hoan;
-                if (chenhLech < 0)
-                    throw new InvalidOperationException("Giá trị hàng đổi (" + tongDoi.ToString("N0") + " ₫) phải lớn hơn hoặc bằng giá trị hàng cũ (" + hoan.ToString("N0") + " ₫). Cửa hàng không hoàn tiền.");
+            }
 
-                var phieu = new TblPhieuDoiTra
+            // Gộp các dòng trùng biến thể: cộng dồn số lượng (giữ thứ tự xuất hiện đầu tiên)
+            List<int> thuTuMaBienThe = new List<int>();
+            Dictionary<int, int> soLuongTheoMa = new Dictionary<int, int>();
+            foreach ((int maBienThe, int soLuong) dongDoi in doi)
+            {
+                if (!soLuongTheoMa.ContainsKey(dongDoi.maBienThe))
                 {
-                    MaHoaDon = maHoaDon, MaTaiKhoan = maTaiKhoan, NgayDoiTra = DateTime.Now,
-                    LoaiDoiTra = DoiHang, LyDo = lyDo, TongTienHoan = 0, TrangThai = "DaHoanTat"
-                };
-                bool dau = true;
-                foreach (var (ma, sl) in gop)
+                    thuTuMaBienThe.Add(dongDoi.maBienThe);
+                    soLuongTheoMa[dongDoi.maBienThe] = 0;
+                }
+                soLuongTheoMa[dongDoi.maBienThe] = soLuongTheoMa[dongDoi.maBienThe] + dongDoi.soLuong;
+            }
+            List<(int maBienThe, int soLuong)> gop = new List<(int maBienThe, int soLuong)>();
+            foreach (int maBienThe in thuTuMaBienThe)
+            {
+                gop.Add((maBienThe, soLuongTheoMa[maBienThe]));
+            }
+
+            using (AppDbContext db = new AppDbContext(_options))
+            {
+                // Transaction chạy trong execution strategy để tự thử lại khi lỗi kết nối tạm thời
+                var strategy = db.Database.CreateExecutionStrategy();
+                return await strategy.ExecuteAsync(async () =>
                 {
-                    var b = cacBt[ma];
-                    phieu.TblChiTietDoiTras.Add(new TblChiTietDoiTra
+                    db.ChangeTracker.Clear();
+                    using (Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction giaoDich = await db.Database.BeginTransactionAsync())
                     {
-                        MaChiTietBan = maChiTietBan, MaBienTheTra = btTra.MaBienThe, MaBienTheDoi = ma,
-                        SoLuongTra = dau ? soLuongTra : 0, SoLuongDoi = sl,
-                        DonGiaHoan = ct.DonGiaBan, DonGiaDoi = b.GiaBan
-                    });
-                    dau = false;
-                }
-                db.TblPhieuDoiTras.Add(phieu);
-                await db.SaveChangesAsync();   // có MaPhieuDoiTra để ghi lịch sử kho
+                        TblHoaDon? hoaDon = await db.TblHoaDons.FirstOrDefaultAsync(hd => hd.MaHoaDon == maHoaDon);
+                        if (hoaDon == null)
+                        {
+                            throw new InvalidOperationException("Không tìm thấy đơn hàng.");
+                        }
+                        if (hoaDon.TrangThai != "DaHoanTat")
+                        {
+                            throw new InvalidOperationException("Chỉ đơn đã hoàn tất mới đổi hàng được.");
+                        }
 
-                await LichSuKhoRepository.GhiAsync(db, btTra.MaBienThe, maTaiKhoan, DoiHang, soLuongTra, btTra.SoLuongTon, phieu.MaPhieuDoiTra, "Nhận lại hàng khi đổi");
-                foreach (var (ma, sl) in gop)
-                    await LichSuKhoRepository.GhiAsync(db, ma, maTaiKhoan, DoiHang, -sl, cacBt[ma].SoLuongTon, phieu.MaPhieuDoiTra, "Xuất hàng khi đổi");
-                await db.SaveChangesAsync();
-                await tx.CommitAsync();
-                return new KetQuaDoiTraDTO { MaPhieu = phieu.MaPhieuDoiTra, ChenhLech = chenhLech };
-            });
+                        // Quy tắc: mỗi hóa đơn chỉ được đổi hàng một lần
+                        bool daDoiRoi = await db.TblPhieuDoiTras.AnyAsync(phieuCu => phieuCu.MaHoaDon == maHoaDon && phieuCu.TrangThai == "DaHoanTat");
+                        if (daDoiRoi)
+                        {
+                            throw new InvalidOperationException("Đơn DH-" + maHoaDon.ToString("D4") + " đã đổi hàng 1 lần, mỗi hóa đơn chỉ được đổi hàng một lần.");
+                        }
+
+                        TblChiTietBan? chiTietBan = await db.TblChiTietBans.FirstOrDefaultAsync(ct => ct.MaChiTietBan == maChiTietBan && ct.MaHoaDon == maHoaDon);
+                        if (chiTietBan == null)
+                        {
+                            throw new InvalidOperationException("Mặt hàng không thuộc đơn này.");
+                        }
+
+                        // Số lượng trả phải từ 1 đến số còn lại có thể đổi
+                        int daTra = await db.TblChiTietDoiTras
+                            .Where(doiTra => doiTra.MaChiTietBan == maChiTietBan && doiTra.MaPhieuDoiTraNavigation.TrangThai == "DaHoanTat")
+                            .SumAsync(doiTra => (int?)doiTra.SoLuongTra) ?? 0;
+                        int soLuongConLai = chiTietBan.SoLuong - daTra;
+                        if (soLuongTra <= 0 || soLuongTra > soLuongConLai)
+                        {
+                            throw new InvalidOperationException("Số lượng trả phải từ 1 đến " + soLuongConLai + " (số còn lại có thể đổi hàng).");
+                        }
+
+                        TblBienThe bienTheTra = await db.TblBienThes.FirstAsync(bienThe => bienThe.MaBienThe == chiTietBan.MaBienThe);
+                        Dictionary<int, TblBienThe> bienTheTheoMa = await db.TblBienThes
+                            .Include(bienThe => bienThe.MaSanPhamNavigation)
+                            .Where(bienThe => thuTuMaBienThe.Contains(bienThe.MaBienThe))
+                            .ToDictionaryAsync(bienThe => bienThe.MaBienThe);
+
+                        // Tính giá trị hàng trả và hàng đổi; kiểm tra từng sản phẩm thay thế
+                        decimal giaTriHangTra = chiTietBan.DonGiaBan * soLuongTra;
+                        decimal giaTriHangDoi = 0;
+                        foreach ((int maBienThe, int soLuong) dongGop in gop)
+                        {
+                            if (dongGop.maBienThe == chiTietBan.MaBienThe)
+                            {
+                                throw new InvalidOperationException("Sản phẩm thay thế phải khác mặt hàng đang trả.");
+                            }
+
+                            TblBienThe? bienTheDoi;
+                            bool coBienThe = bienTheTheoMa.TryGetValue(dongGop.maBienThe, out bienTheDoi);
+                            if (!coBienThe || bienTheDoi == null)
+                            {
+                                throw new InvalidOperationException("Không tìm thấy sản phẩm thay thế.");
+                            }
+
+                            string tenSanPham = bienTheDoi.MaSanPhamNavigation.TenSanPham;
+                            if (bienTheDoi.TrangThai.StartsWith("Ng") || bienTheDoi.MaSanPhamNavigation.TrangThai.StartsWith("Ng"))
+                            {
+                                throw new InvalidOperationException("Sản phẩm thay thế \"" + tenSanPham + "\" không còn kinh doanh.");
+                            }
+                            if (bienTheDoi.SoLuongTon < dongGop.soLuong)
+                            {
+                                throw new InvalidOperationException("Sản phẩm thay thế \"" + tenSanPham + "\" chỉ còn " + bienTheDoi.SoLuongTon + " trong kho.");
+                            }
+                            giaTriHangDoi = giaTriHangDoi + bienTheDoi.GiaBan * dongGop.soLuong;
+                        }
+
+                        // Quy tắc: giá trị hàng đổi >= giá trị hàng trả (cửa hàng không hoàn tiền)
+                        decimal chenhLech = giaTriHangDoi - giaTriHangTra;
+                        if (chenhLech < 0)
+                        {
+                            throw new InvalidOperationException("Giá trị hàng đổi (" + giaTriHangDoi.ToString("N0") + " ₫) phải lớn hơn hoặc bằng giá trị hàng cũ (" + giaTriHangTra.ToString("N0") + " ₫). Cửa hàng không hoàn tiền.");
+                        }
+
+                        // Tạo phiếu đổi trả; số lượng trả chỉ ghi ở dòng đầu để không bị tính nhiều lần
+                        TblPhieuDoiTra phieu = new TblPhieuDoiTra
+                        {
+                            MaHoaDon = maHoaDon,
+                            MaTaiKhoan = maTaiKhoan,
+                            NgayDoiTra = DateTime.Now,
+                            LoaiDoiTra = DoiHang,
+                            LyDo = lyDo,
+                            TongTienHoan = 0,
+                            TrangThai = "DaHoanTat"
+                        };
+                        bool laDongDau = true;
+                        foreach ((int maBienThe, int soLuong) dongGop in gop)
+                        {
+                            TblBienThe bienTheDoi = bienTheTheoMa[dongGop.maBienThe];
+                            int soLuongTraCuaDong = 0;
+                            if (laDongDau)
+                            {
+                                soLuongTraCuaDong = soLuongTra;
+                            }
+
+                            TblChiTietDoiTra chiTietDoiTra = new TblChiTietDoiTra
+                            {
+                                MaChiTietBan = maChiTietBan,
+                                MaBienTheTra = bienTheTra.MaBienThe,
+                                MaBienTheDoi = dongGop.maBienThe,
+                                SoLuongTra = soLuongTraCuaDong,
+                                SoLuongDoi = dongGop.soLuong,
+                                DonGiaHoan = chiTietBan.DonGiaBan,
+                                DonGiaDoi = bienTheDoi.GiaBan
+                            };
+                            phieu.TblChiTietDoiTras.Add(chiTietDoiTra);
+                            laDongDau = false;
+                        }
+                        db.TblPhieuDoiTras.Add(phieu);
+                        await db.SaveChangesAsync();   // có MaPhieuDoiTra để ghi lịch sử kho
+
+                        // Cập nhật kho: nhận lại hàng cũ (+), xuất hàng thay thế (-)
+                        await LichSuKhoRepository.GhiAsync(db, bienTheTra.MaBienThe, maTaiKhoan, DoiHang, soLuongTra, bienTheTra.SoLuongTon, phieu.MaPhieuDoiTra, "Nhận lại hàng khi đổi");
+                        foreach ((int maBienThe, int soLuong) dongGop in gop)
+                        {
+                            TblBienThe bienTheDoi = bienTheTheoMa[dongGop.maBienThe];
+                            await LichSuKhoRepository.GhiAsync(db, dongGop.maBienThe, maTaiKhoan, DoiHang, -dongGop.soLuong, bienTheDoi.SoLuongTon, phieu.MaPhieuDoiTra, "Xuất hàng khi đổi");
+                        }
+                        await db.SaveChangesAsync();
+                        await giaoDich.CommitAsync();
+
+                        return new KetQuaDoiTraDTO { MaPhieu = phieu.MaPhieuDoiTra, ChenhLech = chenhLech };
+                    }
+                });
+            }
         }
     }
 }
