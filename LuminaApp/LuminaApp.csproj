@@ -34,7 +34,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Database\" />
+    <!-- Hiện thư mục Database (nằm ở gốc repo) trong Solution Explorer; chỉ là liên kết, không copy file -->
+    <None Include="..\Database\*.sql" Link="Database\%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>
