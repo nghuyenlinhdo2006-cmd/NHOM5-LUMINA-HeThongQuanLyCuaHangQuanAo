@@ -3,10 +3,13 @@
     SQL Server
     Database: LuminaDB
 
-    Cach su dung:
-    1. Chay LuminaDB.sql de tao cau truc database (neu chua co).
-    2. Chay file nay de nap du lieu mau.
-    3. Script co kiem tra du lieu truoc khi them, han che them trung khi chay lai.
+    Cach su dung (FILE 2/2):
+    1. Chay LuminaDB.sql truoc de tao cau truc database.
+    2. Chay file nay de nap du lieu mau (4 vai tro, 4 tai khoan, 3 thuong hieu, 4 san pham, bien the, khach, NCC,
+       phieu nhap, hoa don ban, don dat hang, phieu doi size).
+    3. Co kiem tra truoc khi them nen chay lai nhieu lan khong bi trung.
+    4. Dang nhap lan dau: tai khoan mau (admin, kho01, banhang01, ketoan01) co MatKhau danh dau;
+       ung dung tu dat mat khau mac dinh Lumina@123 o lan dang nhap dau tien.
 
     Luu y:
     - Tai khoan mau chi phuc vu du lieu/phan quyen; chua dang nhap duoc.
@@ -442,6 +445,14 @@ BEGIN TRY
              @TonAoL, @TonAoL - 1, @MaPhieuDoiTra, '2026-01-08T11:00:00', N'Xuat size L khi doi hang');
     END;
 
+    /* =====================================================
+       14. THUONG HIEU <-> NHA CUNG CAP
+       Man Nhap kho chi cho chon san pham thuoc cac thuong hieu cua NCC dang chon.
+       ===================================================== */
+    UPDATE th SET MaNhaCungCap = (SELECT TOP 1 MaNhaCungCap FROM tblNhaCungCap WHERE SDT = '0988000003')
+    FROM tblThuongHieu th WHERE th.TenThuongHieu = N'LUMINA BASIC' AND th.MaNhaCungCap IS NULL;
+    UPDATE th SET MaNhaCungCap = (SELECT TOP 1 MaNhaCungCap FROM tblNhaCungCap WHERE SDT = '0988000002')
+    FROM tblThuongHieu th WHERE th.TenThuongHieu IN (N'URBAN STYLE', N'CLASSIC WEAR') AND th.MaNhaCungCap IS NULL;
     COMMIT TRANSACTION;
     PRINT N'Da nap du lieu mau Lumina thanh cong.';
 END TRY

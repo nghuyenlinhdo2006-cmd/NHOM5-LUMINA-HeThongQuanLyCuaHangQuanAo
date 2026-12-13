@@ -33,7 +33,8 @@ Dự án được phát triển theo hình thức làm việc nhóm, mỗi thàn
 NHOM5-LUMINA-HeThongQuanLyCuaHangQuanAo/
 │
 ├── Database/
-│   └── LuminaDB.sql
+│   ├── LuminaDB.sql        (1/2: tạo cấu trúc database)
+│   └── LuminaData.sql      (2/2: dữ liệu mẫu)
 │
 ├── LuminaApp/
 │   ├── DAL/
@@ -104,8 +105,10 @@ cd NHOM5-LUMINA-HeThongQuanLyCuaHangQuanAo
 
 1. Mở SQL Server Management Studio (SSMS).
 2. Kết nối SQL Server bằng Windows Authentication.
-3. Mở file `Database/LuminaDB.sql`.
-4. Kiểm tra và chạy script để tạo cơ sở dữ liệu `LuminaDB`.
+3. Mở và chạy file `Database/LuminaDB.sql` trước: tạo database `LuminaDB`, 16 bảng, ràng buộc và chỉ mục.
+4. Tiếp theo mở và chạy `Database/LuminaData.sql` để nạp dữ liệu mẫu (tài khoản, sản phẩm, phiếu nhập, hóa đơn...).
+5. Đăng nhập lần đầu bằng tài khoản mẫu `admin`, `kho01`, `banhang01` hoặc `ketoan01` với mật khẩu `Lumina@123`.
+6. Cơ sở dữ liệu không dùng trigger/stored procedure/view; nghiệp vụ nằm ở tầng BLL/DAL của ứng dụng.
 
 **Lưu ý:** Chỉ chạy script trên cơ sở dữ liệu mới, chưa được tạo trước đó. Không chạy lại script một cách tùy tiện trên database đang có dữ liệu.
 
