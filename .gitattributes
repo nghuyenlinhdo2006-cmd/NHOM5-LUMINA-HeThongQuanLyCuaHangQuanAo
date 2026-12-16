@@ -1,0 +1,3 @@
+# Khong tinh file SQL vao thong ke ngon ngu cua GitHub (du an chinh la C#)
+*.sql linguist-detectable=false
+Database/** linguist-vendored

@@ -1,4 +1,4 @@
-﻿
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -23,12 +23,36 @@ namespace LuminaApp.DAL.Repositories
         {
             using (AppDbContext context = _contextFactory.CreateDbContext())
             {
-                return await context.Set<TblNhaCungCap>()
-                    .ToListAsync();
+                List<TblNhaCungCap> danhSach = await context.Set<TblNhaCungCap>().ToListAsync();
+                return danhSach;
             }
         }
 
-        // 2. Tìm kiếm nhà cung cấp
+        // Mã sẽ được cấp cho nhà cung cấp tiếp theo (cột IDENTITY không dùng lại mã đã xóa/bỏ qua)
+        public async Task<int> LayMaTiepTheoAsync()
+        {
+            using (AppDbContext context = _contextFactory.CreateDbContext())
+            {
+                var ketNoi = context.Database.GetDbConnection();
+                await ketNoi.OpenAsync();
+                try
+                {
+                    using (var lenh = ketNoi.CreateCommand())
+                    {
+                        lenh.CommandText = "SELECT CAST(IDENT_CURRENT('dbo.tblNhaCungCap') + IDENT_INCR('dbo.tblNhaCungCap') AS int)";
+                        object? ketQua = await lenh.ExecuteScalarAsync();
+                        return Convert.ToInt32(ketQua);
+                    }
+                }
+                finally
+                {
+                    await ketNoi.CloseAsync();
+                }
+            }
+        }
+
+        // 2. Tìm kiếm nhà cung cấp theo mã (nếu từ khóa là số), tên hoặc số điện thoại
+        // tuKhoa: từ khóa tìm kiếm; rỗng thì lấy tất cả
         public async Task<List<TblNhaCungCap>> SearchAsync(string tuKhoa)
         {
             // Nếu không nhập từ khóa thì lấy tất cả
@@ -41,25 +65,25 @@ namespace LuminaApp.DAL.Repositories
 
             using (AppDbContext context = _contextFactory.CreateDbContext())
             {
-                var danhSach = context.Set<TblNhaCungCap>();
+                IQueryable<TblNhaCungCap> truyVan = context.Set<TblNhaCungCap>();
 
-                // Nếu từ khóa là số thì tìm theo mã, tên hoặc số điện thoại
-                if (int.TryParse(tuKhoa, out int maNCC))
+                int maNCC;
+                if (int.TryParse(tuKhoa, out maNCC))
                 {
-                    return await danhSach
-                        .Where(ncc =>
-                            ncc.MaNhaCungCap == maNCC ||
-                            ncc.TenNhaCungCap.Contains(tuKhoa) ||
-                            (ncc.Sdt != null && ncc.Sdt.Contains(tuKhoa)))
-                        .ToListAsync();
+                    // Từ khóa là số: tìm theo mã, tên hoặc số điện thoại
+                    truyVan = truyVan.Where(ncc => ncc.MaNhaCungCap == maNCC ||
+                        ncc.TenNhaCungCap.Contains(tuKhoa) ||
+                        (ncc.Sdt != null && ncc.Sdt.Contains(tuKhoa)));
+                }
+                else
+                {
+                    // Không phải số: tìm theo tên hoặc số điện thoại
+                    truyVan = truyVan.Where(ncc => ncc.TenNhaCungCap.Contains(tuKhoa) ||
+                        (ncc.Sdt != null && ncc.Sdt.Contains(tuKhoa)));
                 }
 
-                // Nếu không phải số thì tìm theo tên hoặc số điện thoại
-                return await danhSach
-                    .Where(ncc =>
-                        ncc.TenNhaCungCap.Contains(tuKhoa) ||
-                        (ncc.Sdt != null && ncc.Sdt.Contains(tuKhoa)))
-                    .ToListAsync();
+                List<TblNhaCungCap> danhSach = await truyVan.ToListAsync();
+                return danhSach;
             }
         }
 
@@ -69,7 +93,6 @@ namespace LuminaApp.DAL.Repositories
             using (AppDbContext context = _contextFactory.CreateDbContext())
             {
                 context.Set<TblNhaCungCap>().Add(nhaCungCap);
-
                 await context.SaveChangesAsync();
             }
         }
@@ -80,23 +103,20 @@ namespace LuminaApp.DAL.Repositories
             using (AppDbContext context = _contextFactory.CreateDbContext())
             {
                 context.Set<TblNhaCungCap>().Update(nhaCungCap);
-
                 await context.SaveChangesAsync();
             }
         }
 
-        // 5. Ngừng hoạt động nhà cung cấp
+        // 5. Ngừng hoạt động nhà cung cấp (không làm gì nếu không tìm thấy mã)
         public async Task NgungHoatDongAsync(int maNCC)
         {
             using (AppDbContext context = _contextFactory.CreateDbContext())
             {
-                var nhaCungCap = await context.Set<TblNhaCungCap>()
-                    .FindAsync(maNCC);
+                TblNhaCungCap? nhaCungCap = await context.Set<TblNhaCungCap>().FindAsync(maNCC);
 
                 if (nhaCungCap != null)
                 {
                     nhaCungCap.TrangThai = "Ngừng hoạt động";
-
                     await context.SaveChangesAsync();
                 }
             }

@@ -9,9 +9,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="Database\**" />
-    <EmbeddedResource Remove="Database\**" />
-    <None Remove="Database\**" />
+    <Compile Remove="NHOM5-LUMINA-HeThongQuanLyCuaHangQuanAo/**" />
+    <EmbeddedResource Remove="NHOM5-LUMINA-HeThongQuanLyCuaHangQuanAo/**" />
+    <None Remove="NHOM5-LUMINA-HeThongQuanLyCuaHangQuanAo/**" />
   </ItemGroup>
 
   <ItemGroup>
@@ -28,24 +28,14 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Update="Properties\Resources.Designer.cs">
-      <DesignTime>True</DesignTime>
-      <AutoGen>True</AutoGen>
-      <DependentUpon>Resources.resx</DependentUpon>
-    </Compile>
-  </ItemGroup>
-
-  <ItemGroup>
-    <EmbeddedResource Update="Properties\Resources.resx">
-      <Generator>ResXFileCodeGenerator</Generator>
-      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
-    </EmbeddedResource>
-  </ItemGroup>
-
-  <ItemGroup>
     <None Update="appsettings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Hiện thư mục Database (nằm ở gốc repo) trong Solution Explorer; chỉ là liên kết, không copy file -->
+    <None Include="..\Database\*.sql" Link="Database\%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

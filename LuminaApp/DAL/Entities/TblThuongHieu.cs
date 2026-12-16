@@ -22,6 +22,11 @@ public partial class TblThuongHieu
     [StringLength(20)]
     public string TrangThai { get; set; } = null!;
 
+    public int? MaNhaCungCap { get; set; }
+
+    [ForeignKey("MaNhaCungCap")]
+    public virtual TblNhaCungCap? MaNhaCungCapNavigation { get; set; }
+
     [InverseProperty("MaThuongHieuNavigation")]
     public virtual ICollection<TblSanPham> TblSanPhams { get; set; } = new List<TblSanPham>();
 }

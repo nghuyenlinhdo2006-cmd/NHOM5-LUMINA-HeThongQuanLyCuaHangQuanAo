@@ -20,6 +20,9 @@ public partial class TblMauSac
     [Unicode(false)]
     public string? MaMau { get; set; }
 
+    [StringLength(20)]
+    public string TrangThai { get; set; } = "HoatDong";
+
     [InverseProperty("MaMauSacNavigation")]
     public virtual ICollection<TblBienThe> TblBienThes { get; set; } = new List<TblBienThe>();
 }
